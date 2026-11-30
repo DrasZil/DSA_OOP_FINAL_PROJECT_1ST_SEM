@@ -2,8 +2,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class RecipientManager {
-    private final List<Recipient> recipients = new ArrayList<>();
-    private final List<FoodRequest> requests = new ArrayList<>();
+    private final List<Recipient> RECIPIENTS = new ArrayList<>();
+    private final List<FoodRequest> REQUESTS = new ArrayList<>();
     private int nextRequestId = 1;
     private int nextRecipientId = 1;
 
@@ -13,13 +13,13 @@ public class RecipientManager {
             case 2 -> new CharityOrganization(nextRecipientId, name, contact);
             default -> throw new IllegalArgumentException("Unknown organization type.");
         };
-        recipients.add(recipient);
+        RECIPIENTS.add(recipient);
         nextRecipientId++;
         return recipient;
     }
 
     public Recipient findRecipient(int id) {
-        for (Recipient recipient : recipients) {
+        for (Recipient recipient : RECIPIENTS) {
             if (recipient.getId() == id) {
                 return recipient;
             }
@@ -28,12 +28,16 @@ public class RecipientManager {
     }
 
     public void displayRecipients() {
-        if (recipients.isEmpty()) {
+        if (RECIPIENTS.isEmpty()) {
             System.out.println("No recipients registered.");
         }
-        for (Recipient recipient : recipients) {
+        for (Recipient recipient : RECIPIENTS) {
             recipient.displayInfo();
         }
+    }
+
+    public List<Recipient> getRecipients() {
+        return List.copyOf(RECIPIENTS);
     }
 
     public void updateRecipient(int id, String name, String contact) {
@@ -42,24 +46,24 @@ public class RecipientManager {
 
     public void deleteRecipient(int id) {
         Recipient record = findRecipient(id);
-        for (FoodRequest request : requests) {
+        for (FoodRequest request : REQUESTS) {
             if (request.getRecipient() == record) {
                 throw new IllegalArgumentException("Delete this recipient's requests first.");
             }
         }
-        recipients.remove(record);
+        RECIPIENTS.remove(record);
     }
 
     public FoodRequest createRequest(int recipientId, String food, double quantity, String unit) {
         FoodRequest request = new FoodRequest(nextRequestId, findRecipient(recipientId), food,
                 quantity, unit, java.time.LocalDate.now());
-        requests.add(request);
+        REQUESTS.add(request);
         nextRequestId++;
         return request;
     }
 
     public FoodRequest findRequest(int id) {
-        for (FoodRequest request : requests) {
+        for (FoodRequest request : REQUESTS) {
             if (request.getId() == id) {
                 return request;
             }
@@ -68,7 +72,7 @@ public class RecipientManager {
     }
 
     public List<FoodRequest> getRequests() {
-        return List.copyOf(requests);
+        return List.copyOf(REQUESTS);
     }
 
     public void updateRequest(int id, int recipientId, String food, double quantity, String unit) {
@@ -76,10 +80,10 @@ public class RecipientManager {
         // Validate the replacement before swapping it into the same position.
         FoodRequest updated = new FoodRequest(id, findRecipient(recipientId), food, quantity,
                 unit, original.getRequestDate());
-        requests.set(requests.indexOf(original), updated);
+        REQUESTS.set(REQUESTS.indexOf(original), updated);
     }
 
     public void deleteRequest(int id) {
-        requests.remove(findRequest(id));
+        REQUESTS.remove(findRequest(id));
     }
 }

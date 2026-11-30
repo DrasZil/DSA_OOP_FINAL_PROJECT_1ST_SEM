@@ -1,12 +1,12 @@
 import java.time.LocalDate;
 
 public class FoodRequest {
-    private final int id;
-    private final Recipient recipient;
-    private final String foodName;
-    private final double quantity;
-    private final String unit;
-    private final LocalDate requestDate;
+    private final int ID;
+    private final Recipient RECIPIENT;
+    private final String FOOD_NAME;
+    private final double QUANTITY;
+    private final String UNIT;
+    private final LocalDate REQUEST_DATE;
     private double remainingQuantity;
 
     public FoodRequest(int id, Recipient recipient, String foodName, double quantity, String unit, LocalDate requestDate) {
@@ -33,29 +33,29 @@ public class FoodRequest {
             throw new IllegalArgumentException("Request date is required.");
         }
         // Preserve the original demand while allocations reduce the outstanding balance.
-        this.id = id;
-        this.recipient = recipient;
-        this.foodName = foodName.trim();
-        this.quantity = quantity;
-        this.unit = unit.trim();
-        this.requestDate = requestDate;
+        this.ID = id;
+        this.RECIPIENT = recipient;
+        this.FOOD_NAME = foodName.trim();
+        this.QUANTITY = quantity;
+        this.UNIT = unit.trim();
+        this.REQUEST_DATE = requestDate;
         this.remainingQuantity = quantity;
     }
 
     public int getId() {
-        return id;
+        return ID;
     }
 
     public Recipient getRecipient() {
-        return recipient;
+        return RECIPIENT;
     }
 
     public String getFoodName() {
-        return foodName;
+        return FOOD_NAME;
     }
 
     public double getQuantity() {
-        return quantity;
+        return QUANTITY;
     }
 
     /** Compatibility with the original prototype getter. */
@@ -65,11 +65,11 @@ public class FoodRequest {
     }
 
     public String getUnit() {
-        return unit;
+        return UNIT;
     }
 
     public LocalDate getRequestDate() {
-        return requestDate;
+        return REQUEST_DATE;
     }
 
     public double getRemainingQuantity() {
@@ -87,11 +87,11 @@ public class FoodRequest {
     }
 
     public void displayInfo() {
-        System.out.println("Food Request ID: " + id);
-        System.out.println("Recipient: " + recipient.getUserName());
-        System.out.println("Food Name: " + foodName);
-        System.out.println("Quantity: " + quantity + " " + unit);
-        System.out.println("Request Date: " + requestDate);
-        System.out.println("Remaining Quantity: " + remainingQuantity + " " + unit);
+        System.out.println("Food Request ID: " + ID);
+        System.out.println("Recipient: " + RECIPIENT.getUserName());
+        System.out.println("Food Name: " + FOOD_NAME);
+        System.out.println("Quantity: " + QUANTITY + " " + UNIT);
+        System.out.println("Request Date: " + REQUEST_DATE);
+        System.out.println("Remaining Quantity: " + remainingQuantity + " " + UNIT);
     }
 }

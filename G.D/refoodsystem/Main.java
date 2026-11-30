@@ -1,3 +1,4 @@
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
 
@@ -6,12 +7,36 @@ public class Main {
         // Keep the same managers when returning to the menu during a session.
         DonationManager donors = new DonationManager();
         RecipientManager recipients = new RecipientManager();
+        MatchingEngine matchingEngine = new MatchingEngine();
+        SortingManager sortingManager = new SortingManager();
+        ReportManager reportManager = new ReportManager();
         try (Scanner input = new Scanner(System.in)) {
             while (true) {
-                System.out.println("\n=== REFOOD ===\n1. Donors\n2. Recipients\n3. Donations\n4. Food requests\n0. Exit");
-                int menu = choice(input, "Choice: ", 4);
+                System.out.println("\n=== REFOOD ===\n1. Donors\n2. Recipients\n3. Donations\n4. Food requests"
+                        + "\n5. Match and distribute\n6. Sorted views\n7. Reports\n0. Exit");
+                int menu = choice(input, "Choice: ", 7);
                 if (menu == 0) {
                     return;
+                }
+                if (menu == 5) {
+                    List<Distribution> created = matchingEngine.matchDonations(donors, recipients);
+                    if (created.isEmpty()) {
+                        System.out.println("No eligible donation/request matches were found.");
+                    } else {
+                        System.out.println("Created " + created.size() + " distribution(s):");
+                        created.forEach(Distribution::displayInfo);
+                    }
+                    continue;
+                }
+                if (menu == 6) {
+                    showSortedViews(input, donors, recipients, sortingManager);
+                    continue;
+                }
+                if (menu == 7) {
+                    System.out.println(reportManager.generateSummary(
+                            donors, recipients, matchingEngine.getDistributions()));
+                    reportManager.displayDistributions(matchingEngine.getDistributions());
+                    continue;
                 }
                 String heading = switch (menu) {
                     case 1 -> "Donors";
@@ -40,6 +65,24 @@ public class Main {
             }
         } catch (NoSuchElementException endOfInput) {
             System.out.println("Input closed. Exiting REFOOD.");
+        }
+    }
+
+    private static void showSortedViews(Scanner input, DonationManager donations,
+            RecipientManager recipients, SortingManager sortingManager) {
+        int view = choice(input, "1. Donations by expiry  2. Requests by date  0. Back: ", 2);
+        if (view == 1) {
+            List<Donation> sorted = sortingManager.sortDonationsByExpiry(donations.getDonations());
+            if (sorted.isEmpty()) {
+                System.out.println("No donations recorded.");
+            }
+            sorted.forEach(Donation::displayInfo);
+        } else if (view == 2) {
+            List<FoodRequest> sorted = sortingManager.sortRequestsByDate(recipients.getRequests());
+            if (sorted.isEmpty()) {
+                System.out.println("No requests recorded.");
+            }
+            sorted.forEach(FoodRequest::displayInfo);
         }
     }
 

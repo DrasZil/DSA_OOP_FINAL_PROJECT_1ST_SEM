@@ -38,12 +38,13 @@ public class Donation {
         this.foodItem = foodItem;
     }
 
-    public void reduceQuantity(double amount){
-        if (amount > 0 && amount <= foodItem.getQuantity()) {
-            foodItem.setQuantity(foodItem.getQuantity() - amount);
-        } else {
-            System.out.println("Invalid quantity!");
+    public void reduceQuantity(double amount) {
+        if (!Double.isFinite(amount) || amount <= 0 || amount > foodItem.getQuantity()) {
+            throw new IllegalArgumentException(
+                    "Amount must be positive and no greater than the available quantity.");
         }
+        foodItem.setQuantity(java.math.BigDecimal.valueOf(foodItem.getQuantity())
+                .subtract(java.math.BigDecimal.valueOf(amount)).doubleValue());
     }
 
     public void displayInfo(){

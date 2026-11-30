@@ -3,9 +3,9 @@ import java.util.LinkedList;
 import java.util.List;
 
 public class DonationManager {
-    private final List<Donor> donors = new ArrayList<>();
+    private final List<Donor> DONORS = new ArrayList<>();
     private int nextDonorId = 1;
-    private final LinkedList<Donation> donations = new LinkedList<>();
+    private final LinkedList<Donation> DONATIONS = new LinkedList<>();
     private int nextDonationId = 1;
 
     public Donor registerDonor(int type, String name, String contact) {
@@ -15,13 +15,13 @@ public class DonationManager {
             case 3 -> new RestaurantDonor(nextDonorId, name, contact);
             default -> throw new IllegalArgumentException("Unknown organization type.");
         };
-        donors.add(donor);
+        DONORS.add(donor);
         nextDonorId++;
         return donor;
     }
 
     public Donor findDonor(int id) {
-        for (Donor donor : donors) {
+        for (Donor donor : DONORS) {
             if (donor.getId() == id) {
                 return donor;
             }
@@ -30,10 +30,10 @@ public class DonationManager {
     }
 
     public void displayDonors() {
-        if (donors.isEmpty()) {
+        if (DONORS.isEmpty()) {
             System.out.println("No donors registered.");
         }
-        for (Donor donor : donors) {
+        for (Donor donor : DONORS) {
             donor.displayInfo();
         }
     }
@@ -45,12 +45,12 @@ public class DonationManager {
     public void deleteDonor(int id) {
         Donor record = findDonor(id);
         // A donation must keep its registered donor until the donation is removed.
-        for (Donation donation : donations) {
+        for (Donation donation : DONATIONS) {
             if (donation.getDonor() == record) {
                 throw new IllegalArgumentException("Cannot delete donor with existing donations.");
             }
         }
-        donors.remove(record);
+        DONORS.remove(record);
     }
 
     private void validateStock(FoodItem food) {
@@ -62,13 +62,13 @@ public class DonationManager {
     public Donation createDonation(int donorId, FoodItem food) {
         validateStock(food);
         Donation donation = new Donation(findDonor(donorId), food, nextDonationId);
-        donations.add(donation);
+        DONATIONS.add(donation);
         nextDonationId++;
         return donation;
     }
 
     public Donation findDonation(int id) {
-        for (Donation donation : donations) {
+        for (Donation donation : DONATIONS) {
             if (donation.getId() == id) {
                 return donation;
             }
@@ -77,12 +77,20 @@ public class DonationManager {
     }
 
     public void displayDonations() {
-        if (donations.isEmpty()) {
+        if (DONATIONS.isEmpty()) {
             System.out.println("No donations recorded.");
         }
-        for (Donation donation : donations) {
+        for (Donation donation : DONATIONS) {
             donation.displayInfo();
         }
+    }
+
+    public List<Donor> getDonors() {
+        return List.copyOf(DONORS);
+    }
+
+    public List<Donation> getDonations() {
+        return List.copyOf(DONATIONS);
     }
 
     public void updateDonation(int id, int donorId, FoodItem food) {
@@ -95,6 +103,6 @@ public class DonationManager {
     }
 
     public void deleteDonation(int id) {
-        donations.remove(findDonation(id));
+        DONATIONS.remove(findDonation(id));
     }
 }
