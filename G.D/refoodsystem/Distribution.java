@@ -75,5 +75,6 @@ public class Distribution {
         System.out.println("  Food: " + foodName);
         System.out.println("  Quantity: " + quantity + " " + foodUnit);
         System.out.println("  Distribution Date: " + FoodItem.formatDate(distributionDate));
+        System.out.println();
     }
 }

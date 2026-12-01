@@ -57,6 +57,7 @@ public abstract class User {
         System.out.println("  " + getIdLabel() + ": " + getId());
         System.out.println("  Contact Number: " + getContact());
         System.out.println("  Role: " + getRole());
+        System.out.println();
     }
 
     private static String required(String value) {

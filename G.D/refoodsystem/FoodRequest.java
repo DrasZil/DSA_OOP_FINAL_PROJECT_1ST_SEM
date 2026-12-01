@@ -101,5 +101,6 @@ public class FoodRequest {
         System.out.println("  Quantity: " + quantity + " " + unit);
         System.out.println("  Request Date: " + FoodItem.formatDate(requestDate));
         System.out.println("  Remaining Quantity: " + remainingQuantity + " " + unit);
+        System.out.println();
     }
 }

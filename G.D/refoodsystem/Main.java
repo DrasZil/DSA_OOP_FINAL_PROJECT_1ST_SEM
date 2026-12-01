@@ -101,6 +101,8 @@ public class Main {
                         requestAction(input, recipients, donations, action);
                         break;
                 }
+
+                System.out.println();
             } catch (IllegalArgumentException error) {
                 System.out.println("  " + error.getMessage());
             }
@@ -114,7 +116,7 @@ public class Main {
         }
 
         if (action == 2) {
-            System.out.println("  --- Donor directory ---");
+            System.out.println("  --- Donor directory ---\n");
             manager.displayDonors();
             return;
         }
@@ -210,6 +212,7 @@ public class Main {
 
         if (action == 2) {
             System.out.println("  --- Recipient directory ---");
+            System.out.println();
             manager.displayRecipients();
             return;
         }
@@ -306,6 +309,7 @@ public class Main {
 
         if (action == 2) {
             System.out.println("  --- Donation batches ---");
+            System.out.println();
             manager.displayDonations();
             return;
         }
@@ -791,6 +795,7 @@ public class Main {
 
             System.out.println("  --- Before sorting (entry order) ---");
             printDonationSummaries(records);
+            System.out.println();
 
             System.out.println("  --- After sorting ---");
             printDonationSummaries(sortingManager.sortDonationsByExpiry(records));

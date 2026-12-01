@@ -74,5 +74,6 @@ public class Donation {
                 + " " + foodItem.getUnit());
         System.out.println("  Expiration Date: " + foodItem.getExpirationDate());
         System.out.println("  Remaining Shelf Life: " + foodItem.describeShelfLife());
+        System.out.println();
     }
 }
