@@ -37,7 +37,7 @@ public class RecipientManager {
 
     public void displayRecipients() {
         if (recipients.isEmpty()) {
-            System.out.println("No recipients registered.");
+            System.out.println("  No recipients registered.");
         }
 
         for (Recipient recipient : recipients) {

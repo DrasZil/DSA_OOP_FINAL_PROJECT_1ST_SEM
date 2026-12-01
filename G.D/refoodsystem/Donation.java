@@ -65,15 +65,14 @@ public class Donation {
     }
 
     public void displayInfo() {
-        System.out.println("=========Donation=========");
-        System.out.println("Donation ID: " + getId());
-        System.out.println("Donor ID: " + donor.getId() + " (" + donor.getUserName() + ")");
-        System.out.println("Food Name: " + foodItem.getName());
-        System.out.println("Food Type: " + foodItem.getFoodType());
-        System.out.println("Available Quantity: " + getAvailableQuantity()
+        System.out.println("  --- Donation details ---");
+        System.out.println("  Donation ID: " + getId());
+        System.out.println("  Donor ID: " + donor.getId() + " (" + donor.getUserName() + ")");
+        System.out.println("  Food Name: " + foodItem.getName());
+        System.out.println("  Food Type: " + foodItem.getFoodType());
+        System.out.println("  Available Quantity: " + getAvailableQuantity()
                 + " " + foodItem.getUnit());
-        System.out.println("Expiration Date: " + foodItem.getExpirationDate());
-        System.out.println("Remaining Shelf Life: " + foodItem.describeShelfLife());
-        System.out.println("==========================");
+        System.out.println("  Expiration Date: " + foodItem.getExpirationDate());
+        System.out.println("  Remaining Shelf Life: " + foodItem.describeShelfLife());
     }
 }

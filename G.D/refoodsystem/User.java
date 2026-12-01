@@ -52,10 +52,11 @@ public abstract class User {
     }
 
     public void displayInfo() {
-        System.out.println("Organization: " + getUserName());
-        System.out.println(getIdLabel() + ": " + getId());
-        System.out.println("Contact Number: " + getContact());
-        System.out.println("Role: " + getRole());
+        System.out.println("  --- Organization details ---");
+        System.out.println("  Organization: " + getUserName());
+        System.out.println("  " + getIdLabel() + ": " + getId());
+        System.out.println("  Contact Number: " + getContact());
+        System.out.println("  Role: " + getRole());
     }
 
     private static String required(String value) {

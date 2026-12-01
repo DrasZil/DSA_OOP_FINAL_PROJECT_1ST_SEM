@@ -38,6 +38,6 @@ public abstract class Recipient extends User {
     @Override
     public void displayInfo() {
         super.displayInfo();
-        System.out.println("Contact Person: " + contactPerson);
+        System.out.println("  Contact Person: " + contactPerson);
     }
 }

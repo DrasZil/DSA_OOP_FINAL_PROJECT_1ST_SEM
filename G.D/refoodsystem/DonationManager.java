@@ -36,7 +36,7 @@ public class DonationManager {
 
     public void displayDonors() {
         if (donors.isEmpty()) {
-            System.out.println("No donors registered.");
+            System.out.println("  No donors registered.");
         }
 
         for (Donor donor : donors) {
@@ -89,7 +89,7 @@ public class DonationManager {
 
     public void displayDonations() {
         if (donations.isEmpty()) {
-            System.out.println("No donations recorded.");
+            System.out.println("  No donations recorded.");
         }
 
         for (Donation donation : donations) {

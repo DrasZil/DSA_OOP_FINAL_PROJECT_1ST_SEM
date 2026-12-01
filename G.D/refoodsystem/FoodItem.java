@@ -137,11 +137,12 @@ public abstract class FoodItem {
     }
 
     public void displayInfo() {
-        System.out.println("Food Type: " + getFoodType());
-        System.out.println("Food Name: " + getName());
-        System.out.println("Quantity: " + getQuantity());
-        System.out.println("Unit: " + getUnit());
-        System.out.println("Remaining Shelf Life: " + describeShelfLife());
-        System.out.println("Expiration Date: " + getExpirationDate());
+        System.out.println("  --- Food details ---");
+        System.out.println("  Food Type: " + getFoodType());
+        System.out.println("  Food Name: " + getName());
+        System.out.println("  Quantity: " + getQuantity());
+        System.out.println("  Unit: " + getUnit());
+        System.out.println("  Remaining Shelf Life: " + describeShelfLife());
+        System.out.println("  Expiration Date: " + getExpirationDate());
     }
 }

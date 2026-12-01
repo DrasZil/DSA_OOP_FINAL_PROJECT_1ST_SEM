@@ -66,13 +66,14 @@ public class Distribution {
     }
 
     public void displayInfo() {
-        System.out.println("Distribution ID: " + id);
-        System.out.println("Donation ID: " + donation.getId());
-        System.out.println("Food Request ID: " + request.getId());
-        System.out.println("Recipient ID: " + request.getRecipient().getId()
+        System.out.println("  --- Distribution details ---");
+        System.out.println("  Distribution ID: " + id);
+        System.out.println("  Donation ID: " + donation.getId());
+        System.out.println("  Food Request ID: " + request.getId());
+        System.out.println("  Recipient ID: " + request.getRecipient().getId()
                 + " (" + recipientName + ")");
-        System.out.println("Food: " + foodName);
-        System.out.println("Quantity: " + quantity + " " + foodUnit);
-        System.out.println("Distribution Date: " + FoodItem.formatDate(distributionDate));
+        System.out.println("  Food: " + foodName);
+        System.out.println("  Quantity: " + quantity + " " + foodUnit);
+        System.out.println("  Distribution Date: " + FoodItem.formatDate(distributionDate));
     }
 }

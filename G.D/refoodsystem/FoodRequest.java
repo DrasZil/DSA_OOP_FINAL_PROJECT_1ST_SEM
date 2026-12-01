@@ -93,12 +93,13 @@ public class FoodRequest {
     }
 
     public void displayInfo() {
-        System.out.println("Food Request ID: " + id);
-        System.out.println("Recipient ID: " + recipient.getId()
+        System.out.println("  --- Food request details ---");
+        System.out.println("  Food Request ID: " + id);
+        System.out.println("  Recipient ID: " + recipient.getId()
                 + " (" + recipient.getUserName() + ")");
-        System.out.println("Food Name: " + foodName);
-        System.out.println("Quantity: " + quantity + " " + unit);
-        System.out.println("Request Date: " + FoodItem.formatDate(requestDate));
-        System.out.println("Remaining Quantity: " + remainingQuantity + " " + unit);
+        System.out.println("  Food Name: " + foodName);
+        System.out.println("  Quantity: " + quantity + " " + unit);
+        System.out.println("  Request Date: " + FoodItem.formatDate(requestDate));
+        System.out.println("  Remaining Quantity: " + remainingQuantity + " " + unit);
     }
 }
