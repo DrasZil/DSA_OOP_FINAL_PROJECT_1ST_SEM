@@ -3,6 +3,7 @@ import java.time.LocalDate;
 
 /** Records original demand and tracks how much food has yet to be distributed. */
 public class FoodRequest {
+
     private final int id;
     private final Recipient recipient;
     private final String foodName;
@@ -10,11 +11,12 @@ public class FoodRequest {
     private final String unit;
     private final LocalDate requestDate;
     private double remainingQuantity;
-    private boolean allocated;
+    private boolean hasReceivedAllocation;
 
-    public FoodRequest(int id, Recipient recipient, String foodName, double quantity, String unit, LocalDate requestDate) {
+    public FoodRequest(int id, Recipient recipient, String foodName, double quantity, String unit,
+            LocalDate requestDate) {
         if (id <= 0) {
-            throw new IllegalArgumentException("ID must be a positive number.");
+            throw new IllegalArgumentException("Food Request ID must be a positive number.");
         }
 
         if (recipient == null) {
@@ -32,9 +34,11 @@ public class FoodRequest {
         if (!Double.isFinite(quantity) || quantity <= 0) {
             throw new IllegalArgumentException("Quantity must be a positive number.");
         }
+
         if (requestDate == null) {
             throw new IllegalArgumentException("Request date is required.");
         }
+
         // Preserve the original demand while allocations reduce the outstanding balance.
         this.id = id;
         this.recipient = recipient;
@@ -74,26 +78,27 @@ public class FoodRequest {
     }
 
     public boolean hasAllocations() {
-        return allocated;
+        return hasReceivedAllocation;
     }
 
     public void reduceRemaining(double amount) {
         if (!Double.isFinite(amount) || amount <= 0 || amount > remainingQuantity) {
             throw new IllegalArgumentException(
-                "Amount must be a positive number and less than or equal to the remaining quantity."
-            );
+                    "Amount must be positive and no greater than the remaining quantity.");
         }
+
         remainingQuantity = BigDecimal.valueOf(remainingQuantity)
                 .subtract(BigDecimal.valueOf(amount)).doubleValue();
-        allocated = true;
+        hasReceivedAllocation = true;
     }
 
     public void displayInfo() {
         System.out.println("Food Request ID: " + id);
-        System.out.println("Recipient: " + recipient.getUserName());
+        System.out.println("Recipient ID: " + recipient.getId()
+                + " (" + recipient.getUserName() + ")");
         System.out.println("Food Name: " + foodName);
         System.out.println("Quantity: " + quantity + " " + unit);
-        System.out.println("Request Date: " + requestDate);
+        System.out.println("Request Date: " + FoodItem.formatDate(requestDate));
         System.out.println("Remaining Quantity: " + remainingQuantity + " " + unit);
     }
 }

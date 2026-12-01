@@ -8,8 +8,10 @@ import java.util.Locale;
 
 /** Validates shared product details for stocking and sorting. */
 public abstract class FoodItem {
+
     private static final DateTimeFormatter DATE_FORMAT =
             DateTimeFormatter.ofPattern("MM/dd/uuuu").withResolverStyle(ResolverStyle.STRICT);
+
     private String name;
     private double quantity;
     private String unit;
@@ -30,6 +32,7 @@ public abstract class FoodItem {
         if (name == null || name.trim().isEmpty()) {
             throw new IllegalArgumentException("Food name is required.");
         }
+
         this.name = name.trim();
     }
 
@@ -42,6 +45,7 @@ public abstract class FoodItem {
         if (!Double.isFinite(quantity) || quantity < 0) {
             throw new IllegalArgumentException("Quantity must be finite and nonnegative.");
         }
+
         this.quantity = quantity;
     }
 
@@ -53,19 +57,42 @@ public abstract class FoodItem {
         if (unit == null || unit.trim().isEmpty()) {
             throw new IllegalArgumentException("Food unit is required.");
         }
+
         this.unit = unit.trim();
     }
 
     public String getExpirationDate() {
-        return expirationDate.format(DATE_FORMAT);
+        return formatDate(expirationDate);
     }
 
-    public final void setExpirationDate(String expirationDate) {
-        try {
-            this.expirationDate = LocalDate.parse(expirationDate == null ? "" : expirationDate.trim(), DATE_FORMAT);
-        } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException("Enter a real date in MM/dd/yyyy format.");
+    public final void setExpirationDate(String value) {
+        expirationDate = parseExpirationDate(value);
+    }
+
+    static LocalDate parseExpirationDate(String value) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("Expiration date is required. Use MM/DD/YYYY.");
         }
+
+        String date = value.trim();
+
+        if (date.length() != 10) {
+            throw new IllegalArgumentException("Use MM/DD/YYYY, for example 05/17/2028.");
+        }
+
+        try {
+            LocalDate parsedDate = LocalDate.parse(date, DATE_FORMAT);
+            if (parsedDate.getYear() < 1) {
+                throw new IllegalArgumentException("Use a year from 0001 to 9999.");
+            }
+            return parsedDate;
+        } catch (DateTimeParseException error) {
+            throw new IllegalArgumentException("Enter a valid calendar date in MM/DD/YYYY.", error);
+        }
+    }
+
+    static String formatDate(LocalDate date) {
+        return date.format(DATE_FORMAT);
     }
 
     public abstract String getFoodType();
@@ -83,30 +110,30 @@ public abstract class FoodItem {
         return expirationDate;
     }
 
-    public String calculateUrgency() {
+    public String describeShelfLife() {
+        return describeShelfLife(LocalDate.now());
+    }
 
-        LocalDate expiry = getExpiryDate();
-        LocalDate today = LocalDate.now();
-
-        long daysLeft = ChronoUnit.DAYS.between(today, expiry);
-
-        if (daysLeft < 0) {
-            return "Expired! ";
-        }
-        if (daysLeft == 0) {
-            return "Expires Today";
-        }
-        if (daysLeft == 1) {
-            return "1 day left";
-        }
-        if (daysLeft <= 3) {
-            return "2–3 days left";
-        }
-        if (daysLeft <= 7) {
-            return "4–7 days left";
+    String describeShelfLife(LocalDate today) {
+        // A negative interval means the expiration date has already passed.
+        long remainingDays = ChronoUnit.DAYS.between(today, expirationDate);
+        if (remainingDays == 0) {
+            return "Expires today (0 days remaining)";
         }
 
-        return "More than 7 days";
+        if (remainingDays < 0) {
+            long daysExpired = -remainingDays;
+            if (daysExpired == 1) {
+                return "Expired 1 day ago";
+            }
+            return "Expired " + daysExpired + " days ago";
+        }
+
+        if (remainingDays == 1) {
+            return "1 day remaining";
+        }
+
+        return remainingDays + " days remaining";
     }
 
     public void displayInfo() {
@@ -114,7 +141,7 @@ public abstract class FoodItem {
         System.out.println("Food Name: " + getName());
         System.out.println("Quantity: " + getQuantity());
         System.out.println("Unit: " + getUnit());
-        System.out.println("Days Remaining: " + calculateUrgency());
-        System.out.println("Expiry Date: " + getExpirationDate());
+        System.out.println("Remaining Shelf Life: " + describeShelfLife());
+        System.out.println("Expiration Date: " + getExpirationDate());
     }
 }

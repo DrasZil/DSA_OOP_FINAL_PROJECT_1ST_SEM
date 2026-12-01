@@ -1,4 +1,6 @@
+/** Common registration fields for both donors and recipients. */
 public abstract class User {
+
     private final int id;
     private String userName;
     private String contact;
@@ -7,15 +9,9 @@ public abstract class User {
         if (id <= 0) {
             throw new IllegalArgumentException("User ID must be positive.");
         }
+
         this.id = id;
         updateDetails(userName, contact);
-    }
-
-    private static String required(String value) {
-        if (value == null || value.trim().isEmpty()) {
-            throw new IllegalArgumentException("Organization name and contact are required.");
-        }
-        return value.trim();
     }
 
     // Validate both inputs before committing an edit to a registered organization.
@@ -47,10 +43,26 @@ public abstract class User {
 
     public abstract String getRole();
 
+    protected abstract String getIdLabel();
+
+    // Identity checks are scoped to records of the same type in each manager.
+    boolean matchesOrganization(String name, String contactNumber) {
+        return name != null && contactNumber != null
+                && userName.equalsIgnoreCase(name.trim()) && contact.equals(contactNumber.trim());
+    }
+
     public void displayInfo() {
         System.out.println("Organization: " + getUserName());
-        System.out.println("ID: " + getId());
+        System.out.println(getIdLabel() + ": " + getId());
         System.out.println("Contact Number: " + getContact());
         System.out.println("Role: " + getRole());
+    }
+
+    private static String required(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            throw new IllegalArgumentException("Organization name and contact are required.");
+        }
+
+        return value.trim();
     }
 }

@@ -9,17 +9,16 @@ import java.util.Set;
 
 /** Registers donors and manages the donation batches they provide. */
 public class DonationManager {
-    /** An item on the request menu with the total quantity across eligible batches. */
-    public record AvailableFood(String name, String unit, BigDecimal quantity) {
-    }
 
     private final List<Donor> donors = new ArrayList<>();
     private int nextDonorId = 1;
-    private final LinkedList<Donation> donations = new LinkedList<>();
+
+    private final List<Donation> donations = new LinkedList<>();
     private int nextDonationId = 1;
 
     public Donor registerDonor(String name, String contact, Set<Donor.Category> categories) {
         Donor donor = new Donor(nextDonorId, name, contact, categories);
+        requireUniqueDonor(donor.getUserName(), donor.getContact(), null);
         donors.add(donor);
         nextDonorId++;
         return donor;
@@ -31,6 +30,7 @@ public class DonationManager {
                 return donor;
             }
         }
+
         throw new IllegalArgumentException("Donor ID " + id + " was not found.");
     }
 
@@ -38,13 +38,16 @@ public class DonationManager {
         if (donors.isEmpty()) {
             System.out.println("No donors registered.");
         }
+
         for (Donor donor : donors) {
             donor.displayInfo();
         }
     }
 
     public void updateDonor(int id, String name, String contact, Set<Donor.Category> categories) {
-        findDonor(id).updateDetails(name, contact, categories);
+        Donor donor = findDonor(id);
+        requireUniqueDonor(name, contact, donor);
+        donor.updateDetails(name, contact, categories);
     }
 
     public void deleteDonor(int id) {
@@ -52,28 +55,22 @@ public class DonationManager {
         // A donation must keep its registered donor until the donation is removed.
         for (Donation donation : donations) {
             if (donation.getDonor() == record) {
-                throw new IllegalArgumentException("Cannot delete donor with existing donations.");
+                throw new IllegalArgumentException("Cannot delete Donor ID " + id
+                        + " while donations reference it. Delete or reassign its donations first.");
             }
         }
-        donors.remove(record);
-    }
 
-    private void requireUnsharedBatch(FoodItem food, Donation current) {
-        if (food == null) {
-            throw new IllegalArgumentException("A food batch is required.");
-        }
-        for (Donation donation : donations) {
-            if (donation != current && donation.getFoodItem() == food) {
-                throw new IllegalArgumentException("This food batch already belongs to another donation.");
-            }
-        }
+        donors.remove(record);
     }
 
     public Donation createDonation(int donorId, FoodItem food) {
         requireUnsharedBatch(food, null);
+
         if (food.getQuantity() <= 0 || food.getExpiryDate().isBefore(LocalDate.now())) {
-            throw new IllegalArgumentException("Enter a positive quantity and an expiry of today or later.");
+            throw new IllegalArgumentException(
+                    "Enter a positive quantity and an expiry of today or later.");
         }
+
         Donation donation = new Donation(findDonor(donorId), food, nextDonationId);
         donations.add(donation);
         nextDonationId++;
@@ -86,6 +83,7 @@ public class DonationManager {
                 return donation;
             }
         }
+
         throw new IllegalArgumentException("Donation ID " + id + " was not found.");
     }
 
@@ -93,6 +91,7 @@ public class DonationManager {
         if (donations.isEmpty()) {
             System.out.println("No donations recorded.");
         }
+
         for (Donation donation : donations) {
             donation.displayInfo();
         }
@@ -125,6 +124,7 @@ public class DonationManager {
                         previous.name(), previous.unit(), previous.quantity().add(quantity)));
             }
         }
+
         return List.copyOf(products.values());
     }
 
@@ -133,15 +133,45 @@ public class DonationManager {
         Donation donation = findDonation(id);
         Donor donor = findDonor(donorId);
         requireUnsharedBatch(food, donation);
+
         if (!food.getExpiryDate().equals(donation.getFoodItem().getExpiryDate())
                 && food.getExpiryDate().isBefore(LocalDate.now())) {
             throw new IllegalArgumentException("Enter an expiry of today or later.");
         }
+
         donation.setDonor(donor);
         donation.setFoodItem(food);
     }
 
     public void deleteDonation(int id) {
         donations.remove(findDonation(id));
+    }
+
+    private void requireUniqueDonor(String name, String contact, Donor current) {
+        for (Donor donor : donors) {
+            if (donor != current && donor.matchesOrganization(name, contact)) {
+                throw new IllegalArgumentException(
+                        "That organization and contact are already registered as Donor ID "
+                                + donor.getId()
+                                + ". Use its existing record or enter different details.");
+            }
+        }
+    }
+
+    private void requireUnsharedBatch(FoodItem food, Donation current) {
+        if (food == null) {
+            throw new IllegalArgumentException("A food batch is required.");
+        }
+
+        for (Donation donation : donations) {
+            if (donation != current && donation.getFoodItem() == food) {
+                throw new IllegalArgumentException(
+                        "This food batch already belongs to another donation.");
+            }
+        }
+    }
+
+    /** An item on the request menu with the total quantity across eligible batches. */
+    public record AvailableFood(String name, String unit, BigDecimal quantity) {
     }
 }

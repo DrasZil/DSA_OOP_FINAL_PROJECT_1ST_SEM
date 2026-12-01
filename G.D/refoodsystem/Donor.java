@@ -4,22 +4,6 @@ import java.util.StringJoiner;
 
 /** One registered donor can operate in several categories. */
 public class Donor extends User {
-    public enum Category {
-        BAKERY("Bakery"),
-        GROCERY("Grocery"),
-        RESTAURANT("Restaurant");
-
-        private final String label;
-
-        Category(String label) {
-            this.label = label;
-        }
-
-        @Override
-        public String toString() {
-            return label;
-        }
-    }
 
     private EnumSet<Category> categories;
 
@@ -42,17 +26,55 @@ public class Donor extends User {
         this.categories = checked;
     }
 
-    private static EnumSet<Category> checkedCategories(Set<Category> categories) {
-        if (categories == null || categories.isEmpty() || categories.stream().anyMatch(category -> category == null)) {
-            throw new IllegalArgumentException("Choose at least one valid donor category.");
+    static String describeCategories(Set<Category> selectedCategories) {
+        StringJoiner labels = new StringJoiner(", ");
+        for (Category category : Category.values()) {
+            if (selectedCategories.contains(category)) {
+                labels.add(category.toString());
+            }
         }
-        return EnumSet.copyOf(categories);
+
+        return labels.toString();
+    }
+
+    private static EnumSet<Category> checkedCategories(Set<Category> selectedCategories) {
+        if (selectedCategories == null || selectedCategories.isEmpty()) {
+            throw new IllegalArgumentException("Choose at least one donor category.");
+        }
+
+        for (Category category : selectedCategories) {
+            if (category == null) {
+                throw new IllegalArgumentException("Choose a valid donor category.");
+            }
+        }
+
+        return EnumSet.copyOf(selectedCategories);
+    }
+
+    @Override
+    protected String getIdLabel() {
+        return "Donor ID";
     }
 
     @Override
     public String getRole() {
-        StringJoiner labels = new StringJoiner(", ");
-        categories.forEach(category -> labels.add(category.toString()));
-        return labels.toString();
+        return describeCategories(categories);
+    }
+
+    public enum Category {
+        BAKERY("Bakery"),
+        GROCERY("Grocery"),
+        RESTAURANT("Restaurant");
+
+        private final String label;
+
+        Category(String label) {
+            this.label = label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
     }
 }

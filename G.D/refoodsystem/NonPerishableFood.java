@@ -7,6 +7,6 @@ public class NonPerishableFood extends FoodItem {
 
     @Override
     public String getFoodType() {
-        return "Non Perishable";
+        return "Non-perishable";
     }
 }

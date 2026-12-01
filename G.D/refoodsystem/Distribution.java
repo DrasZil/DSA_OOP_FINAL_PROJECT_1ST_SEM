@@ -2,6 +2,7 @@ import java.time.LocalDate;
 
 /** Records a quantity of donated food allocated to a recipient's request. */
 public class Distribution {
+
     private final int id;
     private final Donation donation;
     private final FoodRequest request;
@@ -11,19 +12,25 @@ public class Distribution {
     private final String foodUnit;
     private final String recipientName;
 
-    public Distribution(int id, Donation donation, FoodRequest request, double quantity, LocalDate distributionDate) {
+    public Distribution(int id, Donation donation, FoodRequest request, double quantity,
+            LocalDate distributionDate) {
         if (id <= 0) {
             throw new IllegalArgumentException("Distribution ID must be positive.");
         }
+
         if (donation == null || request == null) {
             throw new IllegalArgumentException("A donation and food request are required.");
         }
+
         if (!Double.isFinite(quantity) || quantity <= 0) {
-            throw new IllegalArgumentException("Distribution quantity must be positive and finite.");
+            throw new IllegalArgumentException(
+                    "Distribution quantity must be positive and finite.");
         }
+
         if (distributionDate == null) {
             throw new IllegalArgumentException("Distribution date is required.");
         }
+
         this.id = id;
         this.donation = donation;
         this.request = request;
@@ -61,9 +68,11 @@ public class Distribution {
     public void displayInfo() {
         System.out.println("Distribution ID: " + id);
         System.out.println("Donation ID: " + donation.getId());
-        System.out.println("Recipient: " + recipientName);
+        System.out.println("Food Request ID: " + request.getId());
+        System.out.println("Recipient ID: " + request.getRecipient().getId()
+                + " (" + recipientName + ")");
         System.out.println("Food: " + foodName);
         System.out.println("Quantity: " + quantity + " " + foodUnit);
-        System.out.println("Date: " + distributionDate);
+        System.out.println("Distribution Date: " + FoodItem.formatDate(distributionDate));
     }
 }
