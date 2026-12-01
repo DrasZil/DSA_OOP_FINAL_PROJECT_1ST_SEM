@@ -1,9 +1,12 @@
 public abstract class User {
-    private int id;
+    private final int id;
     private String userName;
     private String contact;
 
     public User(int id, String userName, String contact) {
+        if (id <= 0) {
+            throw new IllegalArgumentException("User ID must be positive.");
+        }
         this.id = id;
         updateDetails(userName, contact);
     }
@@ -26,10 +29,6 @@ public abstract class User {
         return id;
     }
 
-    public void setId(int id) {
-        this.id = id;
-    }
-
     public String getUserName() {
         return userName;
     }
@@ -46,14 +45,12 @@ public abstract class User {
         this.contact = required(contact);
     }
 
-    public String getRole(){
-        return "Not Specified";
-    }
+    public abstract String getRole();
 
-    public void displayInfo(){
-        System.out.println("User Name: " + getUserName() );
-        System.out.println("UserID: " + getId() );
-        System.out.println("User Contact: " + getContact());
+    public void displayInfo() {
+        System.out.println("Organization: " + getUserName());
+        System.out.println("ID: " + getId());
+        System.out.println("Contact Number: " + getContact());
         System.out.println("Role: " + getRole());
     }
 }

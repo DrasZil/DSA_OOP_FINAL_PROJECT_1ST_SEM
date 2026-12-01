@@ -6,7 +6,8 @@ import java.util.List;
 public class SortingManager {
     public List<Donation> sortDonationsByExpiry(List<Donation> donations) {
         List<Donation> sorted = new ArrayList<>(donations);
-        sorted.sort(Comparator.comparing(donation -> donation.getFoodItem().getExpiryDate()));
+        sorted.sort(Comparator.comparing((Donation donation) -> donation.getFoodItem().getExpiryDate())
+                .thenComparing(donation -> donation.getFoodItem().getName(), String.CASE_INSENSITIVE_ORDER));
         return List.copyOf(sorted);
     }
 

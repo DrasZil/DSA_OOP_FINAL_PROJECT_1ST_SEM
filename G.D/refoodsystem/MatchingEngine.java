@@ -4,8 +4,8 @@ import java.util.List;
 
 /** Matches available donations to outstanding food requests and records allocations. */
 public class MatchingEngine {
-    private final List<Distribution> DISTRIBUTIONS = new ArrayList<>();
-    private final SortingManager SORTING_MANAGER = new SortingManager();
+    private final List<Distribution> distributions = new ArrayList<>();
+    private final SortingManager sortingManager = new SortingManager();
     private int nextDistributionId = 1;
 
     public List<Distribution> matchDonations(DonationManager donations, RecipientManager recipients) {
@@ -15,19 +15,19 @@ public class MatchingEngine {
 
         List<Distribution> created = new ArrayList<>();
         LocalDate today = LocalDate.now();
-        for (Donation donation : SORTING_MANAGER.sortDonationsByExpiry(donations.getDonations())) {
-            FoodItem food = donation.getFoodItem();
-            if (food.getExpiryDate().isBefore(today)) {
+        List<FoodRequest> requests = sortingManager.sortRequestsByDate(recipients.getRequests());
+        for (Donation donation : sortingManager.sortDonationsByExpiry(donations.getDonations())) {
+            if (!donation.isAvailable(today)) {
                 continue;
             }
 
-            for (FoodRequest request : SORTING_MANAGER.sortRequestsByDate(recipients.getRequests())) {
+            List<String> stockKey = donation.getFoodItem().getStockKey();
+            for (FoodRequest request : requests) {
                 if (donation.getAvailableQuantity() <= 0) {
                     break;
                 }
                 if (request.getRemainingQuantity() <= 0
-                        || !food.getName().equalsIgnoreCase(request.getFoodName())
-                        || !food.getUnit().equalsIgnoreCase(request.getUnit())) {
+                        || !stockKey.equals(FoodItem.stockKey(request.getFoodName(), request.getUnit()))) {
                     continue;
                 }
 
@@ -36,7 +36,7 @@ public class MatchingEngine {
                         nextDistributionId, donation, request, quantity, today);
                 donation.reduceQuantity(quantity);
                 request.reduceRemaining(quantity);
-                DISTRIBUTIONS.add(distribution);
+                distributions.add(distribution);
                 created.add(distribution);
                 nextDistributionId++;
             }
@@ -45,6 +45,6 @@ public class MatchingEngine {
     }
 
     public List<Distribution> getDistributions() {
-        return List.copyOf(DISTRIBUTIONS);
+        return List.copyOf(distributions);
     }
 }

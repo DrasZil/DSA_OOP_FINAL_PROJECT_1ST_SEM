@@ -1,27 +1,32 @@
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
+/** Registers donors and manages the donation batches they provide. */
 public class DonationManager {
-    private final List<Donor> DONORS = new ArrayList<>();
+    /** An item on the request menu with the total quantity across eligible batches. */
+    public record AvailableFood(String name, String unit, BigDecimal quantity) {
+    }
+
+    private final List<Donor> donors = new ArrayList<>();
     private int nextDonorId = 1;
-    private final LinkedList<Donation> DONATIONS = new LinkedList<>();
+    private final LinkedList<Donation> donations = new LinkedList<>();
     private int nextDonationId = 1;
 
-    public Donor registerDonor(int type, String name, String contact) {
-        Donor donor = switch (type) {
-            case 1 -> new BakeryDonor(nextDonorId, name, contact);
-            case 2 -> new GroceryDonor(nextDonorId, name, contact);
-            case 3 -> new RestaurantDonor(nextDonorId, name, contact);
-            default -> throw new IllegalArgumentException("Unknown organization type.");
-        };
-        DONORS.add(donor);
+    public Donor registerDonor(String name, String contact, Set<Donor.Category> categories) {
+        Donor donor = new Donor(nextDonorId, name, contact, categories);
+        donors.add(donor);
         nextDonorId++;
         return donor;
     }
 
     public Donor findDonor(int id) {
-        for (Donor donor : DONORS) {
+        for (Donor donor : donors) {
             if (donor.getId() == id) {
                 return donor;
             }
@@ -30,45 +35,53 @@ public class DonationManager {
     }
 
     public void displayDonors() {
-        if (DONORS.isEmpty()) {
+        if (donors.isEmpty()) {
             System.out.println("No donors registered.");
         }
-        for (Donor donor : DONORS) {
+        for (Donor donor : donors) {
             donor.displayInfo();
         }
     }
 
-    public void updateDonor(int id, String name, String contact) {
-        findDonor(id).updateDetails(name, contact);
+    public void updateDonor(int id, String name, String contact, Set<Donor.Category> categories) {
+        findDonor(id).updateDetails(name, contact, categories);
     }
 
     public void deleteDonor(int id) {
         Donor record = findDonor(id);
         // A donation must keep its registered donor until the donation is removed.
-        for (Donation donation : DONATIONS) {
+        for (Donation donation : donations) {
             if (donation.getDonor() == record) {
                 throw new IllegalArgumentException("Cannot delete donor with existing donations.");
             }
         }
-        DONORS.remove(record);
+        donors.remove(record);
     }
 
-    private void validateStock(FoodItem food) {
-        if (food == null || food.getQuantity() <= 0 || food.getExpiryDate().isBefore(java.time.LocalDate.now())) {
-            throw new IllegalArgumentException("Enter a positive quantity and an expiry of today or later.");
+    private void requireUnsharedBatch(FoodItem food, Donation current) {
+        if (food == null) {
+            throw new IllegalArgumentException("A food batch is required.");
+        }
+        for (Donation donation : donations) {
+            if (donation != current && donation.getFoodItem() == food) {
+                throw new IllegalArgumentException("This food batch already belongs to another donation.");
+            }
         }
     }
 
     public Donation createDonation(int donorId, FoodItem food) {
-        validateStock(food);
+        requireUnsharedBatch(food, null);
+        if (food.getQuantity() <= 0 || food.getExpiryDate().isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("Enter a positive quantity and an expiry of today or later.");
+        }
         Donation donation = new Donation(findDonor(donorId), food, nextDonationId);
-        DONATIONS.add(donation);
+        donations.add(donation);
         nextDonationId++;
         return donation;
     }
 
     public Donation findDonation(int id) {
-        for (Donation donation : DONATIONS) {
+        for (Donation donation : donations) {
             if (donation.getId() == id) {
                 return donation;
             }
@@ -77,32 +90,58 @@ public class DonationManager {
     }
 
     public void displayDonations() {
-        if (DONATIONS.isEmpty()) {
+        if (donations.isEmpty()) {
             System.out.println("No donations recorded.");
         }
-        for (Donation donation : DONATIONS) {
+        for (Donation donation : donations) {
             donation.displayInfo();
         }
     }
 
     public List<Donor> getDonors() {
-        return List.copyOf(DONORS);
+        return List.copyOf(donors);
     }
 
     public List<Donation> getDonations() {
-        return List.copyOf(DONATIONS);
+        return List.copyOf(donations);
+    }
+
+    // Aggregate compatible batches from live stock in the order first encountered.
+    public List<AvailableFood> getAvailableFood() {
+        Map<List<String>, AvailableFood> products = new LinkedHashMap<>();
+        LocalDate today = LocalDate.now();
+        for (Donation donation : donations) {
+            if (!donation.isAvailable(today)) {
+                continue;
+            }
+            FoodItem food = donation.getFoodItem();
+            List<String> key = food.getStockKey();
+            AvailableFood previous = products.get(key);
+            BigDecimal quantity = BigDecimal.valueOf(donation.getAvailableQuantity());
+            if (previous == null) {
+                products.put(key, new AvailableFood(food.getName(), food.getUnit(), quantity));
+            } else {
+                products.put(key, new AvailableFood(
+                        previous.name(), previous.unit(), previous.quantity().add(quantity)));
+            }
+        }
+        return List.copyOf(products.values());
     }
 
     public void updateDonation(int id, int donorId, FoodItem food) {
         // Check every replacement value before changing either link.
         Donation donation = findDonation(id);
         Donor donor = findDonor(donorId);
-        validateStock(food);
+        requireUnsharedBatch(food, donation);
+        if (!food.getExpiryDate().equals(donation.getFoodItem().getExpiryDate())
+                && food.getExpiryDate().isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("Enter an expiry of today or later.");
+        }
         donation.setDonor(donor);
         donation.setFoodItem(food);
     }
 
     public void deleteDonation(int id) {
-        DONATIONS.remove(findDonation(id));
+        donations.remove(findDonation(id));
     }
 }

@@ -1,16 +1,19 @@
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
+/** Records original demand and tracks how much food has yet to be distributed. */
 public class FoodRequest {
-    private final int ID;
-    private final Recipient RECIPIENT;
-    private final String FOOD_NAME;
-    private final double QUANTITY;
-    private final String UNIT;
-    private final LocalDate REQUEST_DATE;
+    private final int id;
+    private final Recipient recipient;
+    private final String foodName;
+    private final double quantity;
+    private final String unit;
+    private final LocalDate requestDate;
     private double remainingQuantity;
+    private boolean allocated;
 
     public FoodRequest(int id, Recipient recipient, String foodName, double quantity, String unit, LocalDate requestDate) {
-        if (id <= 0){
+        if (id <= 0) {
             throw new IllegalArgumentException("ID must be a positive number.");
         }
 
@@ -33,65 +36,64 @@ public class FoodRequest {
             throw new IllegalArgumentException("Request date is required.");
         }
         // Preserve the original demand while allocations reduce the outstanding balance.
-        this.ID = id;
-        this.RECIPIENT = recipient;
-        this.FOOD_NAME = foodName.trim();
-        this.QUANTITY = quantity;
-        this.UNIT = unit.trim();
-        this.REQUEST_DATE = requestDate;
+        this.id = id;
+        this.recipient = recipient;
+        this.foodName = foodName.trim();
+        this.quantity = quantity;
+        this.unit = unit.trim();
+        this.requestDate = requestDate;
         this.remainingQuantity = quantity;
     }
 
     public int getId() {
-        return ID;
+        return id;
     }
 
     public Recipient getRecipient() {
-        return RECIPIENT;
+        return recipient;
     }
 
     public String getFoodName() {
-        return FOOD_NAME;
+        return foodName;
     }
 
     public double getQuantity() {
-        return QUANTITY;
-    }
-
-    /** Compatibility with the original prototype getter. */
-    @Deprecated
-    public double getQuantitiy() {
-        return getQuantity();
+        return quantity;
     }
 
     public String getUnit() {
-        return UNIT;
+        return unit;
     }
 
     public LocalDate getRequestDate() {
-        return REQUEST_DATE;
+        return requestDate;
     }
 
     public double getRemainingQuantity() {
         return remainingQuantity;
     }
 
-    public void reduceRemaining(double amount){
+    public boolean hasAllocations() {
+        return allocated;
+    }
+
+    public void reduceRemaining(double amount) {
         if (!Double.isFinite(amount) || amount <= 0 || amount > remainingQuantity) {
             throw new IllegalArgumentException(
                 "Amount must be a positive number and less than or equal to the remaining quantity."
             );
         }
-        remainingQuantity = java.math.BigDecimal.valueOf(remainingQuantity)
-                .subtract(java.math.BigDecimal.valueOf(amount)).doubleValue();
+        remainingQuantity = BigDecimal.valueOf(remainingQuantity)
+                .subtract(BigDecimal.valueOf(amount)).doubleValue();
+        allocated = true;
     }
 
     public void displayInfo() {
-        System.out.println("Food Request ID: " + ID);
-        System.out.println("Recipient: " + RECIPIENT.getUserName());
-        System.out.println("Food Name: " + FOOD_NAME);
-        System.out.println("Quantity: " + QUANTITY + " " + UNIT);
-        System.out.println("Request Date: " + REQUEST_DATE);
-        System.out.println("Remaining Quantity: " + remainingQuantity + " " + UNIT);
+        System.out.println("Food Request ID: " + id);
+        System.out.println("Recipient: " + recipient.getUserName());
+        System.out.println("Food Name: " + foodName);
+        System.out.println("Quantity: " + quantity + " " + unit);
+        System.out.println("Request Date: " + requestDate);
+        System.out.println("Remaining Quantity: " + remainingQuantity + " " + unit);
     }
 }

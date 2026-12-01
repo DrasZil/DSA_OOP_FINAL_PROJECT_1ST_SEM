@@ -2,14 +2,14 @@ import java.time.LocalDate;
 
 /** Records a quantity of donated food allocated to a recipient's request. */
 public class Distribution {
-    private final int ID;
-    private final Donation DONATION;
-    private final FoodRequest REQUEST;
-    private final double QUANTITY;
-    private final LocalDate DISTRIBUTION_DATE;
-    private final String FOOD_NAME;
-    private final String FOOD_UNIT;
-    private final String RECIPIENT_NAME;
+    private final int id;
+    private final Donation donation;
+    private final FoodRequest request;
+    private final double quantity;
+    private final LocalDate distributionDate;
+    private final String foodName;
+    private final String foodUnit;
+    private final String recipientName;
 
     public Distribution(int id, Donation donation, FoodRequest request, double quantity, LocalDate distributionDate) {
         if (id <= 0) {
@@ -24,46 +24,46 @@ public class Distribution {
         if (distributionDate == null) {
             throw new IllegalArgumentException("Distribution date is required.");
         }
-        this.ID = id;
-        this.DONATION = donation;
-        this.REQUEST = request;
-        this.QUANTITY = quantity;
-        this.DISTRIBUTION_DATE = distributionDate;
-        this.FOOD_NAME = donation.getFoodItem().getName();
-        this.FOOD_UNIT = donation.getFoodItem().getUnit();
-        this.RECIPIENT_NAME = request.getRecipient().getUserName();
+        this.id = id;
+        this.donation = donation;
+        this.request = request;
+        this.quantity = quantity;
+        this.distributionDate = distributionDate;
+        this.foodName = donation.getFoodItem().getName();
+        this.foodUnit = donation.getFoodItem().getUnit();
+        this.recipientName = request.getRecipient().getUserName();
     }
 
     public int getId() {
-        return ID;
+        return id;
     }
 
     public Donation getDonation() {
-        return DONATION;
+        return donation;
     }
 
     public FoodRequest getRequest() {
-        return REQUEST;
+        return request;
     }
 
     public double getQuantity() {
-        return QUANTITY;
+        return quantity;
     }
 
     public String getFoodUnit() {
-        return FOOD_UNIT;
+        return foodUnit;
     }
 
     public LocalDate getDistributionDate() {
-        return DISTRIBUTION_DATE;
+        return distributionDate;
     }
 
     public void displayInfo() {
-        System.out.println("Distribution ID: " + ID);
-        System.out.println("Donation ID: " + DONATION.getId());
-        System.out.println("Recipient: " + RECIPIENT_NAME);
-        System.out.println("Food: " + FOOD_NAME);
-        System.out.println("Quantity: " + QUANTITY + " " + FOOD_UNIT);
-        System.out.println("Date: " + DISTRIBUTION_DATE);
+        System.out.println("Distribution ID: " + id);
+        System.out.println("Donation ID: " + donation.getId());
+        System.out.println("Recipient: " + recipientName);
+        System.out.println("Food: " + foodName);
+        System.out.println("Quantity: " + quantity + " " + foodUnit);
+        System.out.println("Date: " + distributionDate);
     }
 }

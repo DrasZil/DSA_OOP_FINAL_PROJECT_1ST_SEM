@@ -1,3 +1,4 @@
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -11,9 +12,12 @@ public class ReportManager {
         }
 
         Map<String, Double> availableByUnit = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        LocalDate today = LocalDate.now();
         for (Donation donation : donations.getDonations()) {
-            availableByUnit.merge(donation.getFoodItem().getUnit(),
-                    donation.getAvailableQuantity(), Double::sum);
+            if (donation.isAvailable(today)) {
+                availableByUnit.merge(donation.getFoodItem().getUnit(),
+                        donation.getAvailableQuantity(), Double::sum);
+            }
         }
 
         Map<String, Double> outstandingByUnit = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);

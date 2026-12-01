@@ -3,7 +3,10 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Locale;
 
+/** Validates shared product details for stocking and sorting. */
 public abstract class FoodItem {
     private static final DateTimeFormatter DATE_FORMAT =
             DateTimeFormatter.ofPattern("MM/dd/uuuu").withResolverStyle(ResolverStyle.STRICT);
@@ -65,8 +68,14 @@ public abstract class FoodItem {
         }
     }
 
-    public String getFoodType(){
-        return "not Specified";
+    public abstract String getFoodType();
+
+    List<String> getStockKey() {
+        return stockKey(name, unit);
+    }
+
+    static List<String> stockKey(String name, String unit) {
+        return List.of(name.toLowerCase(Locale.ROOT), unit.toLowerCase(Locale.ROOT));
     }
 
     // Matching and sorting can compare actual dates while the console uses formatted text.
@@ -81,17 +90,27 @@ public abstract class FoodItem {
 
         long daysLeft = ChronoUnit.DAYS.between(today, expiry);
 
-        if (daysLeft < 0) return "Expired! ";
-        if (daysLeft == 0) return "Expires Today";
-        if (daysLeft == 1) return "1 day left";
-        if (daysLeft <= 3) return "2–3 days left";
-        if (daysLeft <= 7) return "4–7 days left";
+        if (daysLeft < 0) {
+            return "Expired! ";
+        }
+        if (daysLeft == 0) {
+            return "Expires Today";
+        }
+        if (daysLeft == 1) {
+            return "1 day left";
+        }
+        if (daysLeft <= 3) {
+            return "2–3 days left";
+        }
+        if (daysLeft <= 7) {
+            return "4–7 days left";
+        }
 
         return "More than 7 days";
     }
 
     public void displayInfo() {
-        System.out.println("food Type: " + getFoodType());
+        System.out.println("Food Type: " + getFoodType());
         System.out.println("Food Name: " + getName());
         System.out.println("Quantity: " + getQuantity());
         System.out.println("Unit: " + getUnit());
