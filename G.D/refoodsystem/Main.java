@@ -485,11 +485,12 @@ public class Main {
 
         printSubheading("Request quantity");
         Double quantity = readQuantity(food.quantity());
-        if (quantity != null) {
-            FoodRequest request = recipients.createRequest(
-                    recipientId, food.name(), quantity, food.unit());
-            System.out.println("  Created Food Request ID " + request.getId() + ".");
-        }
+        if (quantity == null) return;
+
+        FoodRequest request = recipients.createRequest(
+                recipientId, food.name(), quantity, food.unit());
+        System.out.println("  Created Food Request ID " + request.getId()
+                + " (request order " + request.getRequestOrder() + ").");
     }
 
     private void updateRequest(FoodRequest request) {
@@ -512,7 +513,8 @@ public class Main {
 
             switch (readUpdateChoice(3)) {
                 case SAVE_UPDATE -> {
-                    recipients.updateRequest(request.getId(), recipient.getId(), name, quantity, unit);
+                    recipients.updateRequest(request.getId(), recipient.getId(), name, quantity,
+                            unit);
                     System.out.println("  Updated Food Request ID " + request.getId() + ".");
                     return;
                 }
@@ -684,7 +686,8 @@ public class Main {
                 + recipient.getUserName() + ") | " + request.getFoodName()
                 + " | " + request.getRemainingQuantity()
                 + " " + request.getUnit() + " remaining | "
-                + FoodItem.formatDate(request.getRequestDate());
+                + FoodItem.formatDate(request.getRequestDate())
+                + " | Request order " + request.getRequestOrder();
     }
 
     // Results (menus 5 and 6): MatchingEngine returns new distributions. SortingManager orders copies.
@@ -706,7 +709,7 @@ public class Main {
     private void showSortedViews() {
         printHeading("Sorted views");
         System.out.println("  1. Donations by expiration date, then food name\n"
-                + "  2. Food requests by request date, then submission order");
+                + "  2. Food requests by request date, then request order");
         printBackOption();
         int view = readChoice("Select a sorted view", 2);
 

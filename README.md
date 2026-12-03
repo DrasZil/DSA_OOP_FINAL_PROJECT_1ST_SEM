@@ -15,9 +15,9 @@ The 17 Java source files are under [G.D/refoodsystem](G.D/refoodsystem/). `Main.
 | **1 Donors** | Register one organization. Enter categories such as `1,2,3` for Bakery, Grocery, and Restaurant. The organization receives one ID and uses it for all donations. |
 | **2 Recipients** | Register a pantry or a charity. Enter the organization name, contact number, and the name of the person to ask for. |
 | **3 Donations** | Select a donor, choose perishable or nonperishable, and enter one batch's food name, positive quantity, unit, and expiration date in `MM/DD/YYYY` format, such as `05/17/2028`. |
-| **4 Food requests** | Select the recipient, pick a product from the available-food list, and enter the quantity. The selection supplies the food name and unit. |
+| **4 Food requests** | Select the recipient, pick a product from the available-food list, and enter the quantity. The selection supplies the food name and unit. Each request also gets a request order, its place in the queue. |
 | **5 Match donations to requests** | Allocate eligible stock to compatible requests. The results include the new distribution records. |
-| **6 Sorted views** | Show the same records in entry order and sorted order. Donation keys are expiry and food name. Request keys are date and ID. |
+| **6 Sorted views** | Show the same records in entry order and sorted order. Donation keys are expiry and food name. Request keys are date and request order. |
 | **7 Summary report** | Read record counts, available stock, outstanding requests, and allocations in separate sections. Quantity totals are grouped by unit. Distribution history follows the totals. |
 | **0 Exit** | End the session. Inside a record submenu, `0` returns to the main menu. |
 
@@ -48,28 +48,34 @@ On a food request, the selected food supplies both name and unit. When the reque
 
 Enter a real calendar date in `MM/DD/YYYY` format. New or changed expiration dates must be today or later. **Remaining Shelf Life** shows the actual number of days, **Expires today** at zero, or how many days ago a batch expired. Previously recorded batches can expire as time passes. They stay visible in **Donations** and are excluded from matching, the request picker, and available stock totals.
 
-Remove a donor's donations or a recipient's requests before deleting the organization. A request that has received an allocation is locked for edits so it cannot regain previously fulfilled quantity. It can still be read or deleted from active requests. Distribution history remains available after a source record is deleted.
+Remove a donor's donations or a recipient's requests before deleting the organization. A donation or request that has been distributed is locked. It cannot be edited or deleted, so distribution history always points at records that still exist. This also means a donor or recipient with a distributed record cannot be deleted. The lock is checked before the confirmation prompt.
+
+### IDs and request order
+
+An ID is only a label for a record. A new donor, recipient, donation, or request takes the lowest ID that is not in use, so deleting record 2 frees ID 2 for the next record. Donors and recipients are listed in ID order, while donations and requests are listed in entry order.
+
+Each food request also has a request order (1, 2, 3, and so on) that gives its place in the queue. A new request always goes to the back, and editing a request keeps its order. When a request is deleted, every later request moves up one spot. For example, with requests 1, 2, and 3, deleting request 2 leaves IDs 1 and 3 with orders 1 and 2. The next request takes ID 2 with order 3. Matching serves requests by date, then request order, so a reused ID never lets a request skip the queue.
 
 ## How the system works
 
-1. `Main` creates a scanner and one instance of each manager. Those instances keep the same collections as the user navigates the menus. Managers assign positive IDs to their records.
+1. `Main` creates a scanner and one instance of each manager. Those instances keep the same collections as the user navigates the menus. Managers assign positive IDs to their records and give each new record the lowest unused ID.
 2. Each `Donation` links a donor to one distinct `FoodItem` batch. `DonationManager.getAvailableFood()` groups batches whose quantity is positive and whose expiry is today or later. It groups by case-insensitive food name and unit. Bread batches of 12 and 18 pieces appear as one choice for 30 pieces. Bread in kilograms appears separately.
 3. The request form uses the catalog to validate the requested amount. A request keeps the chosen name and unit so it can match across batches. Request and picker records both use `FoodItem.stockKey()` to compare the same two fields. Stock is deducted only when you choose menu `5` and an allocation is made. Pending requests can compete for the same stock. Add a new donation batch to replenish stock, then run matching again to serve remaining requests. Existing requests may be kept or reduced when stock has already fallen.
-4. `MatchingEngine.matchDonations()` sorts donations by earliest expiry and requests by oldest date with ID as a tie-breaker. It skips unavailable batches, fulfilled requests, and food or unit mismatches. It allocates the smaller of the available and outstanding quantities, updates both balances, and creates a `Distribution`.
+4. `MatchingEngine.matchDonations()` sorts donations by earliest expiry and requests by oldest date with request order as a tie-breaker. It skips unavailable batches, fulfilled requests, and food or unit mismatches. It allocates the smaller of the available and outstanding quantities, updates both balances, and creates a `Distribution`.
 5. `ReportManager` reads live balances for the stock and demand totals. It reads allocation records for distributed totals and history. A distribution captures the food, unit, and recipient labels when it is created. Reports add decimal quantities by unit. A section with no positive balance shows **None**.
 
 ## Java class reference
 
-File names below are relative to `G.D/refoodsystem/`. The code uses private fields. Record IDs are assigned once, while setters and update methods validate editable data.
+File names below are relative to `G.D/refoodsystem/`. The code uses private fields. A record's ID never changes while the record exists, and update methods validate editable data.
 
 ### Console and CRUD
 
 | File and class | Responsibilities and methods |
 | --- | --- |
 | `Main.java` · `Main` | `main()` starts the managers and scanner, routes menu choices, catches invalid operations, and exits cleanly if input closes. `runRecordMenu()`, `listRecords()` and `openRecord()` connect the menus to CRUD. `createDonor()`, `createRecipient()`, `createDonation()`, and `createRequest()` collect validated inputs. `updateDonor()`, `updateRecipient()`, `updateDonation()`, and `updateRequest()` hold changes in a draft and call the relevant manager on save. `showSortedViews()` prints the entry order and sorted order. |
-| `DonationManager.java` · `DonationManager` | Holds donor and donation lists and their ID counters. `registerDonor()` adds a donor after `requireUniqueDonor()` checks the organization and contact number. `createDonation()` checks the donor, batch, stock, and expiry before adding the donation. `findDonor()` and `findDonation()` resolve IDs. `displayDonors()` and `displayDonations()` print details. `getDonors()` and `getDonations()` return read-only list snapshots. `updateDonor()` updates the organization in place. `updateDonation()` validates the donor and replacement batch before applying either change. `requireUnsharedBatch()` checks one-batch ownership in the active collection. `deleteDonor()` checks for linked donations, and `deleteDonation()` removes the selected record. `getAvailableFood()` builds the live stock list for requests. |
+| `DonationManager.java` · `DonationManager` | Holds donor and donation lists. `lowestFreeDonorId()` and `lowestFreeDonationId()` give each new record the lowest unused ID. `registerDonor()` adds a donor after `requireUniqueDonor()` checks the organization and contact number. `createDonation()` checks the donor, batch, stock, and expiry before adding the donation. `findDonor()` and `findDonation()` resolve IDs. `displayDonors()` and `displayDonations()` print details. `getDonors()` and `getDonations()` return read-only list snapshots. `updateDonor()` updates the organization in place. `updateDonation()` refuses a distributed donation, then validates the donor and replacement batch before applying either change. `requireUnsharedBatch()` checks one-batch ownership in the active collection. `deleteDonor()` checks for linked donations, and `deleteDonation()` removes the selected record unless it has been distributed. `getAvailableFood()` builds the live stock list for requests. |
 | `DonationManager.java` · `DonationManager.AvailableFood` | Immutable stock summary for one request option. Its accessors `name()`, `unit()`, and `quantity()` expose the display name, unit, and decimal total across eligible batches. |
-| `RecipientManager.java` · `RecipientManager` | Holds recipient and request lists and their ID counters. `registerRecipient()` constructs the selected subtype and checks for duplicates through `requireUniqueRecipient()`. `findRecipient()`, `displayRecipients()`, and `getRecipients()` provide ID lookup, details, and a list snapshot. `updateRecipient()` delegates validation to the model. `deleteRecipient()` checks for linked requests. `createRequest()` records demand for a registered recipient. `findRequest()` and `getRequests()` supply ID lookup and a list snapshot. `updateRequest()` replaces an unallocated request with validated fields while keeping its ID and date. `deleteRequest()` removes it from active demand. |
+| `RecipientManager.java` · `RecipientManager` | Holds recipient and request lists. `lowestFreeRecipientId()` and `lowestFreeRequestId()` give each new record the lowest unused ID. `registerRecipient()` constructs the selected subtype and checks for duplicates through `requireUniqueRecipient()`. `findRecipient()`, `displayRecipients()`, and `getRecipients()` provide ID lookup, details, and a list snapshot. `updateRecipient()` delegates validation to the model. `deleteRecipient()` checks for linked requests. `createRequest()` records demand for a registered recipient and puts it at the back of the queue. `findRequest()` and `getRequests()` supply ID lookup and a list snapshot. `updateRequest()` replaces an unallocated request with validated fields while keeping its ID, date, and request order. `deleteRequest()` removes an undistributed request and moves every later request up one spot in the queue. |
 
 ### Console method guide
 
@@ -79,38 +85,38 @@ File names below are relative to `G.D/refoodsystem/`. The code uses private fiel
 | `runRecordMenu()`, `listRecords()` and `openRecord()` | Dispatch create, list, find, update, and delete for each record type. Find, update, and delete show the selected record first. |
 | `createDonor()`, `readCategories()`, `createRecipient()` | Collect organization details. Categories accept one or more distinct numbers. Recipient type chooses the pantry or charity subclass. |
 | `createDonation()`, `readFoodBatch()`, `readFoodType()`, `makeFoodBatch()` | Resolve the donor, read validated batch details, and construct the appropriate food subclass before storing the donation. During editing, `copyBatch()` copies those fields into a separate draft. |
-| `createRequest()`, `selectFood()` | List each available food with its quantity and unit. The selected product supplies the name and unit. The entered amount must fit its available quantity. |
+| `createRequest()`, `selectFood()` | List each available food with its quantity and unit. The selected product supplies the name and unit. The entered amount must fit its available quantity. The new request goes to the back of the queue. |
 | `updateDonor()`, `updateRecipient()`, `updateDonation()`, `editDonationFood()`, `updateRequest()` | Edit a draft one field at a time. A donation uses a separate draft batch. Only `9` writes the draft through a manager. `0` discards it. |
 | `selectRequestReplacement()`, `requestQuantityLimit()` | Check that a new product can cover the draft quantity. For the original product, the user may keep or reduce earlier demand even if available stock has fallen. |
 | `selectOrganization()`, `selectDonation()`, `selectRequest()`, `readRecordId()` | Show selectable record summaries and retry unknown IDs. `0` returns to the preceding screen. |
 | `organizationSummary()`, `donationSummary()`, `requestSummary()`, `showRequests()` | Build compact rows with IDs and the information needed to distinguish records. The request list uses full details for each record. |
 | `showMatches()`, `showSortedViews()`, `printDonationSummaries()`, `printRequestSummaries()` | Present the current allocation results and the two before-and-after sorting views. Sorting uses copies of the records. |
-| `printHeading()`, `printBackOption()` | Print the shared screen title and numbered Back option used by the console menus. |
+| `printHeading()`, `printSubheading()`, `printBackOption()` | Print the shared screen title, the sub-heading with one blank line before it, and the numbered Back option used by the console menus. |
 | `showUpdateMenu()`, `readUpdateChoice()`, `editText()`, `confirmField()`, `confirm()` | Show the draft fields, validate update choices, and require confirmation before staging a field change or deleting a record. |
-| `showFormBackHint()`, `readText()`, `readChoice()`, `readWholeNumber()`, `parseWholeNumber()`, `readQuantity()`, `formatQuantity()`, `readExpirationDate()` | Provide navigation hints, retry blank or malformed input, validate positive quantities against stock, show readable decimals, and enforce valid calendar dates. |
+| `readText()`, `readContact()`, `editContact()`, `readChoice()`, `readWholeNumber()`, `parseWholeNumber()`, `readQuantity()`, `formatQuantity()`, `readExpirationDate()` | Retry blank or malformed input, check contact numbers, validate positive quantities against stock, show readable decimals, and enforce valid calendar dates. |
 
 ### Models
 
 | File and class | Responsibilities and methods |
 | --- | --- |
-| `User.java` · `User` | Abstract base for registered organizations. Holds ID, organization name, and contact number. `getId()`, `getUserName()`, and `getContact()` read them. `setUserName()`, `setContact()`, and `updateDetails()` use `required()` to validate editable fields. `displayInfo()` calls `getIdLabel()` and `getRole()` for the record's labels. `matchesOrganization()` compares the name and contact number to help managers catch duplicate registrations. |
-| `Donor.java` · `Donor` | Extends `User` with a set of categories. `getCategories()` returns a read-only copy. `setCategories()` and `updateDetails()` call `checkedCategories()` to require at least one valid category. `getRole()` uses `describeCategories()` to show the selected labels. `getIdLabel()` returns Donor ID. |
+| `User.java` · `User` | Abstract base for registered organizations. Holds ID, organization name, and contact number. `getId()`, `getUserName()`, and `getContact()` read them. `updateDetails()` uses `required()` and `checkedContact()` to validate the name and contact number, and `isValidContact()` defines the accepted contact format. `displayInfo()` calls `getIdLabel()` and `getRole()` for the record's labels. `matchesOrganization()` compares the name and contact number to help managers catch duplicate registrations. |
+| `Donor.java` · `Donor` | Extends `User` with a set of categories. `getCategories()` returns a read-only copy. The private `setCategories()` and `updateDetails()` call `checkedCategories()` to require at least one valid category. `getRole()` uses `describeCategories()` to show the selected labels. `getIdLabel()` returns Donor ID. |
 | `Donor.java` · `Donor.Category` | Defines the Bakery, Grocery, and Restaurant constants and their display labels. `toString()` returns the label used by donor lists. |
-| `Recipient.java` · `Recipient` | Abstract organization subtype that holds a `contactPerson`. `getContactPerson()` reads it. `setContactPerson()` and `updateDetails()` validate it through `checkedContactPerson()`. `displayInfo()` adds it to the organization details. `getIdLabel()` returns Recipient ID. |
+| `Recipient.java` · `Recipient` | Abstract organization subtype that holds a `contactPerson`. `getContactPerson()` reads it. The private `setContactPerson()` and `updateDetails()` validate it through `checkedContactPerson()`. `displayInfo()` adds it to the organization details. `getIdLabel()` returns Recipient ID. |
 | `CommunityPantry.java` · `CommunityPantry` | Option 1 in recipient registration. The constructor forwards the name and contact details to `Recipient`. `getRole()` supplies the pantry role. |
 | `CharityOrganization.java` · `CharityOrganization` | Option 2 in recipient registration. Uses the same shared fields and validation. `getRole()` supplies the charity role. |
 | `FoodItem.java` · `FoodItem` | Abstract food batch with name, quantity, unit, and expiry. `getName()`, `getQuantity()`, and `getUnit()` read batch details. `setName()`, `setQuantity()`, `setUnit()`, and `setExpirationDate()` validate changes. `getExpiryDate()` returns the parsed date for comparisons. `getExpirationDate()` formats that date for the console. `getStockKey()` and `stockKey()` normalize name and unit for grouping and matching. `parseExpirationDate()` strictly parses the entered date. `formatDate()` applies the shared display format, and `describeShelfLife()` reports the exact difference between today and expiration. `displayInfo()` includes the subtype's `getFoodType()`. |
 | `PerishableFood.java` · `PerishableFood` | The perishable subtype used by the donation form. Its constructor uses batch validation inherited from `FoodItem`. `getFoodType()` supplies the perishable label. |
 | `NonPerishableFood.java` · `NonPerishableFood` | The shelf-stable subtype. Uses the same batch validation and recorded expiry. `getFoodType()` supplies the nonperishable label. |
-| `Donation.java` · `Donation` | Stores ID, donor, and food batch. `getId()`, `getDonor()`, and `getFoodItem()` expose them. The manager uses `setDonor()` and `setFoodItem()` to change links. `getAvailableQuantity()` reads the batch stock, and `isAvailable()` checks stock and expiry. `reduceQuantity()` validates and deducts an allocation. `displayInfo()` shows batch, donor, and remaining stock. |
-| `FoodRequest.java` · `FoodRequest` | Holds ID, recipient, food name, unit, date, original demand, outstanding demand, and allocation status. `getId()`, `getRecipient()`, `getFoodName()`, `getUnit()`, `getRequestDate()`, `getQuantity()`, and `getRemainingQuantity()` read them. `reduceRemaining()` validates and deducts delivered stock. `hasAllocations()` tells the manager whether edits are allowed. `displayInfo()` shows the original and outstanding quantities. |
+| `Donation.java` · `Donation` | Stores ID, donor, and food batch. `getId()`, `getDonor()`, and `getFoodItem()` expose them. The manager uses `setDonor()` and `setFoodItem()` to change links. `getAvailableQuantity()` reads the batch stock, and `isAvailable()` checks stock and expiry. `reduceQuantity()` validates and deducts an allocation. `hasAllocations()` reports whether stock has been distributed, which locks the donation against edits and deletion. `displayInfo()` shows batch, donor, and remaining stock. |
+| `FoodRequest.java` · `FoodRequest` | Holds ID, recipient, food name, unit, date, request order, original demand, outstanding demand, and allocation status. `getId()`, `getRecipient()`, `getFoodName()`, `getUnit()`, `getRequestDate()`, `getRequestOrder()`, `getQuantity()`, and `getRemainingQuantity()` read them. `reduceRemaining()` validates and deducts delivered stock. `moveUpOneSpot()` lowers the request order by one when an earlier request is deleted. `hasAllocations()` tells the manager whether edits and deletion are allowed. `displayInfo()` shows the original and outstanding quantities. |
 | `Distribution.java` · `Distribution` | Records one allocation with ID, links to its donation and request, quantity, and date. `getId()`, `getDonation()`, `getRequest()`, `getQuantity()`, `getDistributionDate()`, and `getFoodUnit()` expose the record data. `displayInfo()` shows the allocation and the food and recipient labels captured when it was made. |
 
 ### Sorting, matching, and reports
 
 | File and class | Responsibilities and methods |
 | --- | --- |
-| `SortingManager.java` · `SortingManager` | `sortDonationsByExpiry()` compares expiry first and case-insensitive food name second. Equal keys keep their entry order. `sortRequestsByDate()` compares request date first and ID second. `compareDonations()` and `compareRequests()` define the two-key comparisons. Both sort methods return a read-only list in the new order. |
+| `SortingManager.java` · `SortingManager` | `sortDonationsByExpiry()` compares expiry first and case-insensitive food name second. Equal keys keep their entry order. `sortRequestsByDate()` compares request date first and request order second. `compareDonations()` and `compareRequests()` define the two-key comparisons. Both sort methods return a read-only list in the new order. |
 | `MatchingEngine.java` · `MatchingEngine` | Stores the sorting manager, allocation history, and next distribution ID. `matchDonations()` sorts each input list once, checks eligibility and compatibility, updates both balances, and returns the allocations from the current run. `getDistributions()` returns a history snapshot. |
 | `ReportManager.java` · `ReportManager` | `generateSummary()` counts organizations and records, and uses `addQuantity()` to accumulate exact decimal totals for available stock, outstanding demand, and distributions by unit. `formatTotals()` prints each unit on its own line. `displayDistributions()` prints the history or an empty-history message. |
 
@@ -134,7 +140,7 @@ classDiagram
     class Donor {
         -EnumSet~Category~ categories
         +getCategories() Set
-        +setCategories(categories)
+        -setCategories(categories)
         +getRole() String
     }
     class DonorCategory {
@@ -149,7 +155,7 @@ classDiagram
         <<abstract>>
         -String contactPerson
         +getContactPerson() String
-        +setContactPerson(contactPerson)
+        -setContactPerson(contactPerson)
         +displayInfo()
     }
     class CommunityPantry {
@@ -174,7 +180,9 @@ classDiagram
         -int id
         -Donor donor
         -FoodItem foodItem
+        -boolean hasDistributedFood
         +getAvailableQuantity() double
+        +hasAllocations() boolean
         +isAvailable(today) boolean
         +reduceQuantity(amount)
     }
@@ -209,9 +217,12 @@ classDiagram
         -String unit
         -double quantity
         -LocalDate requestDate
+        -int requestOrder
         -double remainingQuantity
         -boolean hasReceivedAllocation
+        +getRequestOrder() int
         +getRemainingQuantity() double
+        +moveUpOneSpot()
         +reduceRemaining(amount)
         +hasAllocations() boolean
     }
@@ -242,8 +253,6 @@ classDiagram
     class DonationManager {
         -List~Donor~ donors
         -List~Donation~ donations
-        -int nextDonorId
-        -int nextDonationId
         +registerDonor(name, contact, categories) Donor
         +createDonation(donorId, food) Donation
         +getAvailableFood() List
@@ -257,8 +266,6 @@ classDiagram
     class RecipientManager {
         -List~Recipient~ recipients
         -List~FoodRequest~ requests
-        -int nextRecipientId
-        -int nextRequestId
         +registerRecipient(type, name, contact, contactPerson) Recipient
         +createRequest(recipientId, food, quantity, unit) FoodRequest
         +updateRequest(id, recipientId, food, quantity, unit)
@@ -310,7 +317,7 @@ The object sorts call `List.sort()` on `ArrayList` copies with two-key comparato
 | Course and criterion | Evidence in the project | How to demonstrate it |
 | --- | --- | --- |
 | **CC 204** · Data structures and documentation | `DonationManager` uses a `LinkedList` for batches and a `LinkedHashMap` for stock grouping. `ReportManager` uses `TreeMap` totals by unit. The data structures section explains what each collection stores and why it was chosen. | Add two compatible batches. Open the request picker to see one stock row and open the report to see totals ordered by unit. |
-| **CC 204** · Non-tree object sort with two keys and visible before/after | `sortDonationsByExpiry()` sorts `Donation` objects by expiration date, then food name. `sortRequestsByDate()` sorts `FoodRequest` objects by date, then ID. Both call `List.sort()` on `ArrayList` copies. | Use menu `6`. Enter a later batch first and add two same-date batches in reverse alphabetical order. Compare the two displays. |
+| **CC 204** · Non-tree object sort with two keys and visible before/after | `sortDonationsByExpiry()` sorts `Donation` objects by expiration date, then food name. `sortRequestsByDate()` sorts `FoodRequest` objects by date, then request order. Both call `List.sort()` on `ArrayList` copies. | Use menu `6`. Enter a later batch first and add two same-date batches in reverse alphabetical order. Compare the two displays. |
 | **CIT 207** · Encapsulation | Models keep state private. IDs are final, editable fields go through validated methods, and managers return read-only list snapshots. | Compare `FoodItem.setQuantity()`, `User.updateDetails()`, and `DonationManager.getDonations()`. |
 | **CIT 207** · Inheritance and abstraction | `User`, `Recipient`, and `FoodItem` define shared state and behavior. Concrete types provide the role or food label. | Follow the parent classes in the UML and compare `CommunityPantry` with `CharityOrganization`, or the two food types. |
 | **CIT 207** · Polymorphism | `User.displayInfo()` calls subclass implementations of `getRole()` and `getIdLabel()`. Donation details call `getFoodType()` through a `FoodItem` reference. | List both recipient types and both batch types. Compare their labels without changing the display call. |

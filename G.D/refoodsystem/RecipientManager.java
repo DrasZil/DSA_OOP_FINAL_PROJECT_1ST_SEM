@@ -8,8 +8,6 @@ public class RecipientManager {
 
     private final List<Recipient> recipients = new ArrayList<>();
     private final List<FoodRequest> requests = new ArrayList<>();
-    private int nextSubmissionOrder = 1;
-
 
     // Recipient directory: the menu choice determines which Recipient subclass is created.
     public Recipient registerRecipient(int type, String name, String contact,
@@ -95,10 +93,10 @@ public class RecipientManager {
 
     // Food requests: Main records demand here. MatchingEngine later reduces the outstanding amount.
     public FoodRequest createRequest(int recipientId, String food, double quantity, String unit) {
+        // The ID is only a label. The request order puts a new request at the back of the queue.
         FoodRequest request = new FoodRequest(lowestFreeRequestId(), findRecipient(recipientId),
-                food, quantity, unit, LocalDate.now(), nextSubmissionOrder);
+                food, quantity, unit, LocalDate.now(), requests.size() + 1);
         requests.add(request);
-        nextSubmissionOrder++;
         return request;
     }
 
@@ -137,15 +135,17 @@ public class RecipientManager {
         return List.copyOf(requests);
     }
 
-    public void updateRequest(int id, int recipientId, String food, double quantity, String unit) {
+    public void updateRequest(int id, int recipientId, String food, double quantity,
+            String unit) {
         FoodRequest original = findRequest(id);
         if (original.hasAllocations()) {
             throw new IllegalArgumentException(FoodRequest.EDIT_LOCK_MESSAGE);
         }
 
-        // Preserve the ID, creation date, and place in line when replacing an unallocated request.
+        // Preserve the ID, creation date, request order, and list position when replacing an
+        // unallocated request.
         FoodRequest updated = new FoodRequest(id, findRecipient(recipientId), food, quantity,
-                unit, original.getRequestDate(), original.getSubmissionOrder());
+                unit, original.getRequestDate(), original.getRequestOrder());
         requests.set(requests.indexOf(original), updated);
     }
 
@@ -157,6 +157,12 @@ public class RecipientManager {
         }
 
         requests.remove(request);
+        // Close the gap in the queue: every later request moves up one spot.
+        for (FoodRequest later : requests) {
+            if (later.getRequestOrder() > request.getRequestOrder()) {
+                later.moveUpOneSpot();
+            }
+        }
     }
 
     private void requireUniqueRecipient(String name, String contact, Recipient current) {

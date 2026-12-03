@@ -17,14 +17,13 @@ public class FoodRequest {
     private final double quantity;
     private final String unit;
     private final LocalDate requestDate;
-    // Counts requests in the order they were made. Unlike the ID, it is never reused,
-    // so it still shows who asked first after a deleted request's ID is given out again.
-    private final int submissionOrder;
+    // Place in the request queue (1 is first). Unlike the ID, it closes gaps after a deletion.
+    private int requestOrder;
     private double remainingQuantity;
     private boolean hasReceivedAllocation;
 
     public FoodRequest(int id, Recipient recipient, String foodName, double quantity, String unit,
-            LocalDate requestDate, int submissionOrder) {
+            LocalDate requestDate, int requestOrder) {
         if (id <= 0) {
             throw new IllegalArgumentException("Food Request ID must be a positive number.");
         }
@@ -49,8 +48,8 @@ public class FoodRequest {
             throw new IllegalArgumentException("Request date is required.");
         }
 
-        if (submissionOrder <= 0) {
-            throw new IllegalArgumentException("Submission order must be a positive number.");
+        if (requestOrder <= 0) {
+            throw new IllegalArgumentException("Request order must be positive.");
         }
 
         // Preserve the original demand while allocations reduce the outstanding balance.
@@ -60,7 +59,7 @@ public class FoodRequest {
         this.quantity = quantity;
         this.unit = FoodItem.normalizeUnit(unit);
         this.requestDate = requestDate;
-        this.submissionOrder = submissionOrder;
+        this.requestOrder = requestOrder;
         this.remainingQuantity = quantity;
     }
 
@@ -88,8 +87,13 @@ public class FoodRequest {
         return requestDate;
     }
 
-    public int getSubmissionOrder() {
-        return submissionOrder;
+    public int getRequestOrder() {
+        return requestOrder;
+    }
+
+    // RecipientManager calls this when an earlier request is deleted, so the queue has no gap.
+    void moveUpOneSpot() {
+        requestOrder--;
     }
 
     // MatchingEngine compares this key with the key from the donated FoodItem.
@@ -124,7 +128,9 @@ public class FoodRequest {
         System.out.println("  Food Name: " + foodName);
         System.out.println("  Quantity: " + quantity + " " + unit);
         System.out.println("  Request Date: " + FoodItem.formatDate(requestDate));
+        System.out.println("  Request Order: " + requestOrder);
         System.out.println("  Remaining Quantity: " + remainingQuantity + " " + unit);
         System.out.println();
     }
+
 }
