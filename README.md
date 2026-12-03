@@ -21,6 +21,12 @@ The 17 Java source files are under [G.D/refoodsystem](G.D/refoodsystem/). `Main.
 | **7 Summary report** | Read record counts, available stock, outstanding requests, and allocations in separate sections. Quantity totals are grouped by unit. Distribution history follows the totals. |
 | **0 Exit** | End the session. Inside a record submenu, `0` returns to the main menu. |
 
+Donation units must use `kg`, `g`, `L`, `mL`, `pieces`, `packs`, `boxes`, `cans`, `bottles`,
+or `bags`. Common abbreviations and singular forms such as `kgs`, `kilograms`, `pc`, and `piece`
+are accepted and stored using the listed form. Units are not converted (`g` and `kg` are still
+different). Food matching ignores case and repeated spaces, but spelling and singular/plural
+forms remain distinct, so `Tomato` does not match `Tomatoes`.
+
 Each record submenu offers **Create**, **List**, **Find**, **Update**, and **Delete**. The ID prompt shows a summary of the choices and names the record type. Enter `0` to go back from a menu, form field, or confirmation. At a field prompt, `0` returns to field selection during an update or cancels an unfinished creation. Donors and recipients each reject duplicate organization names paired with the same contact number. Use the existing ID to edit that registration.
 
 ### Update a record

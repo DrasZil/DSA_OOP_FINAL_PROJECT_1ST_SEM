@@ -54,11 +54,30 @@ public abstract class FoodItem {
     }
 
     public final void setUnit(String unit) {
+        this.unit = normalizeUnit(unit);
+    }
+
+    static String normalizeUnit(String unit) {
         if (unit == null || unit.trim().isEmpty()) {
             throw new IllegalArgumentException("Food unit is required.");
         }
 
-        this.unit = unit.trim();
+        String cleanedUnit = unit.trim().toLowerCase(Locale.ROOT);
+        return switch (cleanedUnit) {
+            case "kg", "kgs", "kilogram", "kilograms" -> "kg";
+            case "g", "gram", "grams" -> "g";
+            case "l", "liter", "liters", "litre", "litres" -> "L";
+            case "ml", "milliliter", "milliliters", "millilitre", "millilitres" ->
+                    "mL";
+            case "pc", "pcs", "piece", "pieces" -> "pieces";
+            case "pack", "packs" -> "packs";
+            case "box", "boxes" -> "boxes";
+            case "can", "cans" -> "cans";
+            case "bottle", "bottles" -> "bottles";
+            case "bag", "bags" -> "bags";
+            default -> throw new IllegalArgumentException("Unsupported unit. Use kg, g, L, mL, "
+                    + "pieces, packs, boxes, cans, bottles, or bags.");
+        };
     }
 
     public String getExpirationDate() {
@@ -103,7 +122,9 @@ public abstract class FoodItem {
     }
 
     static List<String> stockKey(String name, String unit) {
-        return List.of(name.toLowerCase(Locale.ROOT), unit.toLowerCase(Locale.ROOT));
+        String normalizedName = name.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+        String normalizedUnit = normalizeUnit(unit).toLowerCase(Locale.ROOT);
+        return List.of(normalizedName, normalizedUnit);
     }
 
     // Matching and sorting can compare actual dates while the console uses formatted text.

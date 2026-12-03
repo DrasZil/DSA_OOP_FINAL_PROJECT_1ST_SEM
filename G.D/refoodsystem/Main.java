@@ -344,7 +344,7 @@ public class Main {
         Double quantity = readQuantity(null);
         if (quantity == null) return null;
 
-        String unit = readText("Unit (e.g., kg or pieces)");
+        String unit = readFoodUnit();
         if (unit == null) return null;
 
         String expiry = readExpirationDate();
@@ -443,7 +443,10 @@ public class Main {
                     draft.setQuantity(quantity);
                 }
             }
-            case 5 -> draft.setUnit(editText("Unit", draft.getUnit()));
+            case 5 -> {
+                String unit = readFoodUnit();
+                if (unit != null) draft.setUnit(unit);
+            }
             case 6 -> {
                 String expiry = readExpirationDate();
                 if (expiry != null && confirmField("Expiration date", expiry)) {
@@ -857,6 +860,18 @@ public class Main {
             }
 
             System.out.println("  " + User.CONTACT_FORMAT_MESSAGE);
+        }
+    }
+
+    private String readFoodUnit() {
+        while (true) {
+            String value = readText("Unit (kg, g, L, mL, pieces, packs, boxes, cans, bottles, bags)");
+            if (value == null) return null;
+            try {
+                return FoodItem.normalizeUnit(value);
+            } catch (IllegalArgumentException error) {
+                System.out.println("  " + error.getMessage());
+            }
         }
     }
 

@@ -58,7 +58,7 @@ public class FoodRequest {
         this.recipient = recipient;
         this.foodName = foodName.trim();
         this.quantity = quantity;
-        this.unit = unit.trim();
+        this.unit = FoodItem.normalizeUnit(unit);
         this.requestDate = requestDate;
         this.submissionOrder = submissionOrder;
         this.remainingQuantity = quantity;
