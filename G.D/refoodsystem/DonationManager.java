@@ -1,6 +1,7 @@
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -11,18 +12,38 @@ import java.util.Set;
 public class DonationManager {
 
     private final List<Donor> donors = new ArrayList<>();
-    private int nextDonorId = 1;
 
     private final List<Donation> donations = new LinkedList<>();
-    private int nextDonationId = 1;
 
     // Main uses these methods to manage registered organizations.
     public Donor registerDonor(String name, String contact, Set<Donor.Category> categories) {
-        Donor donor = new Donor(nextDonorId, name, contact, categories);
+        Donor donor = new Donor(lowestFreeDonorId(), name, contact, categories);
         requireUniqueDonor(donor.getUserName(), donor.getContact(), null);
         donors.add(donor);
-        nextDonorId++;
+        // Keep the directory in ID order, since a reused ID can be lower than existing ones.
+        donors.sort(Comparator.comparingInt(Donor::getId));
         return donor;
+    }
+
+    // A deleted donor's ID is free again. Donors with donations can't be deleted, so no
+    // donation ever ends up pointing at a reused ID.
+    private int lowestFreeDonorId() {
+        int id = 1;
+        while (isDonorIdUsed(id)) {
+            id++;
+        }
+
+        return id;
+    }
+
+    private boolean isDonorIdUsed(int id) {
+        for (Donor donor : donors) {
+            if (donor.getId() == id) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public Donor findDonor(int id) {
@@ -73,10 +94,30 @@ public class DonationManager {
                     "Enter a positive quantity and an expiry of today or later.");
         }
 
-        Donation donation = new Donation(findDonor(donorId), food, nextDonationId);
+        Donation donation = new Donation(findDonor(donorId), food, lowestFreeDonationId());
         donations.add(donation);
-        nextDonationId++;
         return donation;
+    }
+
+    // A deleted donation's ID is free again. A donation with distributions can't be deleted,
+    // so no distribution ever ends up pointing at a reused ID. The list stays in entry order.
+    private int lowestFreeDonationId() {
+        int id = 1;
+        while (isDonationIdUsed(id)) {
+            id++;
+        }
+
+        return id;
+    }
+
+    private boolean isDonationIdUsed(int id) {
+        for (Donation donation : donations) {
+            if (donation.getId() == id) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public Donation findDonation(int id) {
@@ -134,6 +175,10 @@ public class DonationManager {
     public void updateDonation(int id, int donorId, FoodItem food) {
         // Check every replacement value before changing either link.
         Donation donation = findDonation(id);
+        if (donation.hasAllocations()) {
+            throw new IllegalArgumentException(Donation.LOCK_MESSAGE);
+        }
+
         Donor donor = findDonor(donorId);
         requireUnsharedBatch(food, donation);
 
@@ -147,7 +192,13 @@ public class DonationManager {
     }
 
     public void deleteDonation(int id) {
-        donations.remove(findDonation(id));
+        Donation donation = findDonation(id);
+        // Distribution history keeps pointing at this donation, so it must stay.
+        if (donation.hasAllocations()) {
+            throw new IllegalArgumentException(Donation.LOCK_MESSAGE);
+        }
+
+        donations.remove(donation);
     }
 
     private void requireUniqueDonor(String name, String contact, Donor current) {

@@ -7,6 +7,8 @@ import java.util.Locale;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.function.ToIntFunction;
 
 /** Runs the REFOOD menus and translates console input into manager operations. */
 public class Main {
@@ -48,26 +50,18 @@ public class Main {
             int menu = readChoice("Select a menu option", 7);
 
             switch (menu) {
-                case 0:
+                case 0 -> {
                     return;
-
-                case 5:
-                    showMatches(matching.matchDonations(donations, recipients));
-                    break;
-
-                case 6:
-                    showSortedViews();
-                    break;
-
-                case 7:
+                }
+                case 5 -> showMatches(matching.matchDonations(donations, recipients));
+                case 6 -> showSortedViews();
+                case 7 -> {
                     List<Distribution> history = matching.getDistributions();
                     printHeading("Summary report");
                     System.out.print(reports.generateSummary(donations, recipients, history));
                     reports.displayDistributions(history);
-                    break;
-
-                default:
-                    runRecordMenu(menu);
+                }
+                default -> runRecordMenu(menu);
             }
         }
     }
@@ -98,7 +92,6 @@ public class Main {
                 } else {
                     openRecord(menu, action, entities[menu]);
                 }
-                System.out.println();
             } catch (IllegalArgumentException error) {
                 System.out.println("  " + error.getMessage());
             }
@@ -108,21 +101,22 @@ public class Main {
     private void listRecords(int menu) {
         switch (menu) {
             case 1 -> {
-                System.out.println("  --- Donor directory ---\n");
+                printSubheading("Donor directory");
+                System.out.println();
                 donations.displayDonors();
             }
             case 2 -> {
-                System.out.println("  --- Recipient directory ---");
+                printSubheading("Recipient directory");
                 System.out.println();
                 recipients.displayRecipients();
             }
             case 3 -> {
-                System.out.println("  --- Donation batches ---");
+                printSubheading("Donation batches");
                 System.out.println();
                 donations.displayDonations();
             }
             case 4 -> {
-                System.out.println("  --- Food requests ---");
+                printSubheading("Food requests");
                 showRequests(recipients.getRequests());
             }
         }
@@ -142,23 +136,35 @@ public class Main {
         switch (menu) {
             case 1 -> {
                 Donor donor = donations.findDonor(id);
+                System.out.println();
                 donor.displayInfo();
                 if (action == 4) updateDonor(donor);
             }
             case 2 -> {
                 Recipient recipient = recipients.findRecipient(id);
+                System.out.println();
                 recipient.displayInfo();
                 if (action == 4) updateRecipient(recipient);
             }
             case 3 -> {
                 Donation donation = donations.findDonation(id);
+                System.out.println();
                 donation.displayInfo();
                 if (action == 4) updateDonation(donation);
+                if (action == 5 && donation.hasAllocations()) {
+                    System.out.println("  " + Donation.LOCK_MESSAGE);
+                    return;
+                }
             }
             case 4 -> {
                 FoodRequest request = recipients.findRequest(id);
+                System.out.println();
                 request.displayInfo();
                 if (action == 4) updateRequest(request);
+                if (action == 5 && request.hasAllocations()) {
+                    System.out.println("  " + FoodRequest.DELETE_LOCK_MESSAGE);
+                    return;
+                }
             }
         }
         if (action == 5 && confirm("Delete " + label + " ID " + id)) {
@@ -174,8 +180,7 @@ public class Main {
 
     // Donors (menu 1): DonationManager stores registrations and updates Donor records.
     private void createDonor() {
-        System.out.println("  --- Register donor ---");
-        showFormBackHint();
+        printSubheading("Register donor");
         Set<Donor.Category> categories = readCategories();
         if (categories.isEmpty()) {
             return;
@@ -184,7 +189,7 @@ public class Main {
         String name = readText("Organization name (e.g., Market Hub)");
         if (name == null) return;
 
-        String contact = readText("Contact number (e.g., 09171234567)");
+        String contact = readContact("Contact number (e.g., 09171234567)");
         if (contact != null) {
             Donor donor = donations.registerDonor(name, contact, categories);
             System.out.println("  Registered Donor ID " + donor.getId() + ".");
@@ -192,7 +197,6 @@ public class Main {
     }
 
     private void updateDonor(Donor donor) {
-        showFormBackHint();
 
         // Keep field changes in local variables until the user chooses Save.
         String name = donor.getUserName();
@@ -210,7 +214,7 @@ public class Main {
             if (field == 1) {
                 name = editText("Organization name", name);
             } else if (field == 2) {
-                contact = editText("Contact number", contact);
+                contact = editContact(contact);
             } else if (field == 3) {
                 Set<Donor.Category> replacement = readCategories();
                 if (!replacement.isEmpty()
@@ -233,7 +237,7 @@ public class Main {
     // The menu numbers follow the order of the categories declared in Donor.Category.
     private Set<Donor.Category> readCategories() {
         Donor.Category[] options = Donor.Category.values();
-        System.out.println("  --- Donor categories ---");
+        printSubheading("Donor categories");
         System.out.println("  1. Bakery\n  2. Grocery\n  3. Restaurant");
         printBackOption();
 
@@ -268,17 +272,16 @@ public class Main {
 
     // Recipients (menu 2): RecipientManager registers a CommunityPantry or CharityOrganization.
     private void createRecipient() {
-        System.out.println("  --- Register recipient ---");
+        printSubheading("Register recipient");
         System.out.println("  1. Community pantry\n  2. Charity organization");
         printBackOption();
         int type = readChoice("Select recipient type", 2);
         if (type == 0) return;
 
-        showFormBackHint();
         String name = readText("Organization name (e.g., Riverside Pantry)");
         if (name == null) return;
 
-        String contact = readText("Contact number (e.g., 09171234567)");
+        String contact = readContact("Contact number (e.g., 09171234567)");
         if (contact == null) return;
 
         String contactPerson = readText("Contact person (e.g., Ana Reyes)");
@@ -289,7 +292,6 @@ public class Main {
     }
 
     private void updateRecipient(Recipient recipient) {
-        showFormBackHint();
         String name = recipient.getUserName();
         String contact = recipient.getContact();
         String contactPerson = recipient.getContactPerson();
@@ -304,7 +306,7 @@ public class Main {
             if (field == 1) {
                 name = editText("Organization name", name);
             } else if (field == 2) {
-                contact = editText("Contact number", contact);
+                contact = editContact(contact);
             } else if (field == 3) {
                 contactPerson = editText("Contact person", contactPerson);
             } else if (field == SAVE_UPDATE) {
@@ -335,8 +337,7 @@ public class Main {
         int type = readFoodType();
         if (type == 0) return null;
 
-        System.out.println("  --- Record donation ---");
-        showFormBackHint();
+        printSubheading("Record donation");
         String name = readText("Food name (e.g., Bread)");
         if (name == null) return null;
 
@@ -353,7 +354,7 @@ public class Main {
     }
 
     private int readFoodType() {
-        System.out.println("  --- Food type ---");
+        printSubheading("Food type");
         System.out.println("  1. Perishable\n  2. Non-perishable");
         printBackOption();
         return readChoice("Select food type", 2);
@@ -375,7 +376,11 @@ public class Main {
     }
 
     private void updateDonation(Donation donation) {
-        showFormBackHint();
+        if (donation.hasAllocations()) {
+            System.out.println("  " + Donation.LOCK_MESSAGE);
+            return;
+        }
+
         Donor donor = donation.getDonor();
         FoodItem currentFood = donation.getFoodItem();
         int type = 2;
@@ -421,7 +426,7 @@ public class Main {
 
     private FoodItem editDonationFood(FoodItem draft, int field) {
         switch (field) {
-            case 2:
+            case 2 -> {
                 int type = readFoodType();
                 if (type != 0) {
                     FoodItem replacement = copyBatch(type, draft);
@@ -429,30 +434,23 @@ public class Main {
                         return replacement;
                     }
                 }
-                break;
-
-            case 3:
-                draft.setName(editText("Food name", draft.getName()));
-                break;
-
-            case 4:
+            }
+            case 3 -> draft.setName(editText("Food name", draft.getName()));
+            case 4 -> {
                 Double quantity = readQuantity(null);
                 if (quantity != null
                         && confirmField("Available quantity", quantity.toString())) {
                     draft.setQuantity(quantity);
                 }
-                break;
-
-            case 5:
-                draft.setUnit(editText("Unit", draft.getUnit()));
-                break;
-
-            case 6:
+            }
+            case 5 -> draft.setUnit(editText("Unit", draft.getUnit()));
+            case 6 -> {
                 String expiry = readExpirationDate();
                 if (expiry != null && confirmField("Expiration date", expiry)) {
                     draft.setExpirationDate(expiry);
                 }
-                break;
+            }
+            default -> { }
         }
 
         return draft;
@@ -482,8 +480,7 @@ public class Main {
         DonationManager.AvailableFood food = selectFood(available);
         if (food == null) return;
 
-        System.out.println("  --- Request quantity ---");
-        showFormBackHint();
+        printSubheading("Request quantity");
         Double quantity = readQuantity(food.quantity());
         if (quantity != null) {
             FoodRequest request = recipients.createRequest(
@@ -499,7 +496,6 @@ public class Main {
         }
 
         List<DonationManager.AvailableFood> available = donations.getAvailableFood();
-        showFormBackHint();
         Recipient recipient = request.getRecipient();
         String name = request.getFoodName();
         String unit = request.getUnit();
@@ -512,38 +508,38 @@ public class Main {
                     + "\n3. Quantity: " + quantity + " " + unit);
 
             switch (readUpdateChoice(3)) {
-                case SAVE_UPDATE:
+                case SAVE_UPDATE -> {
                     recipients.updateRequest(request.getId(), recipient.getId(), name, quantity, unit);
                     System.out.println("  Updated Food Request ID " + request.getId() + ".");
                     return;
-
-                case 1:
+                }
+                case 1 -> {
                     int recipientId = selectOrganization(recipients.getRecipients(), "Recipient");
                     if (recipientId != 0
                             && confirmField("Recipient ID", Integer.toString(recipientId))) {
                         recipient = recipients.findRecipient(recipientId);
                     }
-                    break;
-
-                case 2:
-                    DonationManager.AvailableFood food = selectRequestReplacement(available, name, unit, quantity);
+                }
+                case 2 -> {
+                    DonationManager.AvailableFood food =
+                            selectRequestReplacement(available, name, unit, quantity);
                     if (food != null) {
                         name = food.name();
                         unit = food.unit();
                     }
-                    break;
-
-                case 3:
+                }
+                case 3 -> {
                     BigDecimal limit = requestQuantityLimit(available, request, name, unit);
                     Double replacement = readQuantity(limit);
                     if (replacement != null
                             && confirmField("Quantity", replacement + " " + unit)) {
                         quantity = replacement;
                     }
-                    break;
-
-                case BACK:
+                }
+                case BACK -> {
                     return;
+                }
+                default -> { }
             }
         }
     }
@@ -594,7 +590,7 @@ public class Main {
             return null;
         }
 
-        System.out.println("  --- Available food ---");
+        printSubheading("Available food");
         for (int i = 0; i < available.size(); i++) {
             DonationManager.AvailableFood food = available.get(i);
             System.out.println("  " + (i + 1) + ". " + food.name() + " | "
@@ -609,41 +605,33 @@ public class Main {
     }
 
     // Record selection: the menus show summaries before asking for a manager-assigned ID.
-    private int selectOrganization(List<? extends User> records,
-            String label) {
-        System.out.println("  --- " + label + " records ---");
-        List<Integer> ids = new ArrayList<>();
-
-        for (User record : records) {
-            ids.add(record.getId());
-            System.out.println("  " + organizationSummary(record, label));
-        }
-
-        return readRecordId(label, ids);
+    private int selectOrganization(List<? extends User> records, String label) {
+        return selectRecord(label + " records", label, records, User::getId,
+                record -> organizationSummary(record, label));
     }
 
     private int selectDonation(List<Donation> records) {
-        System.out.println("  --- Donation records ---");
-        List<Integer> ids = new ArrayList<>();
-
-        for (Donation donation : records) {
-            ids.add(donation.getId());
-            System.out.println("  " + donationSummary(donation));
-        }
-
-        return readRecordId("Donation", ids);
+        return selectRecord("Donation records", "Donation", records, Donation::getId,
+                this::donationSummary);
     }
 
     private int selectRequest(List<FoodRequest> records) {
-        System.out.println("  --- Food request records ---");
+        return selectRecord("Food request records", "Food Request", records, FoodRequest::getId,
+                this::requestSummary);
+    }
+
+    // The three menus above differ only in their title, ID, and summary row.
+    private <T> int selectRecord(String heading, String label, List<? extends T> records,
+            ToIntFunction<T> idOf, Function<T, String> summaryOf) {
+        printSubheading(heading);
         List<Integer> ids = new ArrayList<>();
 
-        for (FoodRequest request : records) {
-            ids.add(request.getId());
-            System.out.println("  " + requestSummary(request));
+        for (T record : records) {
+            ids.add(idOf.applyAsInt(record));
+            System.out.println("  " + summaryOf.apply(record));
         }
 
-        return readRecordId("Food Request", ids);
+        return readRecordId(label, ids);
     }
 
     private int readRecordId(String label, List<Integer> ids) {
@@ -715,7 +703,7 @@ public class Main {
     private void showSortedViews() {
         printHeading("Sorted views");
         System.out.println("  1. Donations by expiration date, then food name\n"
-                + "  2. Food requests by request date, then ID");
+                + "  2. Food requests by request date, then submission order");
         printBackOption();
         int view = readChoice("Select a sorted view", 2);
 
@@ -726,11 +714,10 @@ public class Main {
                 return;
             }
 
-            System.out.println("  --- Before sorting (entry order) ---");
+            printSubheading("Before sorting (entry order)");
             printDonationSummaries(records);
-            System.out.println();
 
-            System.out.println("  --- After sorting ---");
+            printSubheading("After sorting");
             printDonationSummaries(sorting.sortDonationsByExpiry(records));
         } else if (view == 2) {
             List<FoodRequest> records = recipients.getRequests();
@@ -739,10 +726,10 @@ public class Main {
                 return;
             }
 
-            System.out.println("  --- Before sorting (entry order) ---");
+            printSubheading("Before sorting (entry order)");
             printRequestSummaries(records);
 
-            System.out.println("  --- After sorting ---");
+            printSubheading("After sorting");
             printRequestSummaries(sorting.sortRequestsByDate(records));
         }
     }
@@ -763,6 +750,10 @@ public class Main {
     private void printHeading(String title) {
         System.out.println("\n=== REFOOD | " + title + " ===");
         System.out.println(DIVIDER);
+    }
+
+    private void printSubheading(String title) {
+        System.out.println("\n  --- " + title + " ---");
     }
 
     private void printBackOption() {
@@ -804,6 +795,15 @@ public class Main {
         return current;
     }
 
+    private String editContact(String current) {
+        String replacement = readContact("New contact number");
+        if (replacement != null && confirmField("Contact number", replacement)) {
+            return replacement;
+        }
+
+        return current;
+    }
+
     private boolean confirmField(String label, String value) {
         if (confirm("Set " + label + " to " + value)) {
             System.out.println("  Change staged. Select " + SAVE_UPDATE
@@ -832,10 +832,6 @@ public class Main {
     }
 
     // Shared form input: every record menu uses these checks for text, numbers and dates.
-    private void showFormBackHint() {
-        System.out.println("  Enter 0 at any form field to go back.");
-    }
-
     // Read full lines so names can contain spaces and contacts retain leading zeros.
     private String readText(String label) {
         while (true) {
@@ -849,6 +845,18 @@ public class Main {
             }
 
             System.out.println("  Enter a value or 0 to go back.");
+        }
+    }
+
+    // Contact numbers keep their leading zeros, so they stay text. Digits and separators only.
+    private String readContact(String label) {
+        while (true) {
+            String value = readText(label);
+            if (value == null || User.isValidContact(value)) {
+                return value;
+            }
+
+            System.out.println("  " + User.CONTACT_FORMAT_MESSAGE);
         }
     }
 

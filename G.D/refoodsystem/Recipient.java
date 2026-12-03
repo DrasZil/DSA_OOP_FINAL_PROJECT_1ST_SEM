@@ -13,7 +13,7 @@ public abstract class Recipient extends User {
         return contactPerson;
     }
 
-    public final void setContactPerson(String contactPerson) {
+    private void setContactPerson(String contactPerson) {
         this.contactPerson = checkedContactPerson(contactPerson);
     }
 

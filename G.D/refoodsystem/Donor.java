@@ -17,7 +17,7 @@ public class Donor extends User {
         return Set.copyOf(categories);
     }
 
-    public final void setCategories(Set<Category> categories) {
+    private void setCategories(Set<Category> categories) {
         this.categories = checkedCategories(categories);
     }
 

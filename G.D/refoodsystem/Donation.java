@@ -4,9 +4,14 @@ import java.time.LocalDate;
 /** A donor offers one food batch. Its quantity is the available stock. */
 public class Donation {
 
+    // Main and DonationManager explain the same rule when an allocated donation is changed.
+    static final String LOCK_MESSAGE =
+            "This donation has already been distributed and cannot be edited or deleted.";
+
     private final int id;
     private Donor donor;
     private FoodItem foodItem;
+    private boolean hasDistributedFood;
 
     public Donation(Donor donor, FoodItem foodItem, int id) {
         if (id <= 0) {
@@ -24,6 +29,10 @@ public class Donation {
 
     public double getAvailableQuantity() {
         return foodItem.getQuantity();
+    }
+
+    public boolean hasAllocations() {
+        return hasDistributedFood;
     }
 
     public boolean isAvailable(LocalDate today) {
@@ -62,6 +71,7 @@ public class Donation {
 
         foodItem.setQuantity(BigDecimal.valueOf(foodItem.getQuantity())
                 .subtract(BigDecimal.valueOf(amount)).doubleValue());
+        hasDistributedFood = true;
     }
 
     public void displayInfo() {

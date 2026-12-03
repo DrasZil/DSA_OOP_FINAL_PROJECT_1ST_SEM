@@ -34,6 +34,7 @@ public class SortingManager {
             return dateOrder;
         }
 
-        return Integer.compare(first.getId(), second.getId());
+        // IDs can be reused after a delete, so submission order breaks same-day ties.
+        return Integer.compare(first.getSubmissionOrder(), second.getSubmissionOrder());
     }
 }

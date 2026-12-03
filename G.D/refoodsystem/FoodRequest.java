@@ -7,6 +7,8 @@ public class FoodRequest {
     // Main and RecipientManager explain the same rule when an allocated request is edited.
     static final String EDIT_LOCK_MESSAGE =
             "This food request has already received food and cannot be edited.";
+    static final String DELETE_LOCK_MESSAGE =
+            "This food request has already received food and cannot be deleted.";
 
 
     private final int id;
@@ -15,11 +17,14 @@ public class FoodRequest {
     private final double quantity;
     private final String unit;
     private final LocalDate requestDate;
+    // Counts requests in the order they were made. Unlike the ID, it is never reused,
+    // so it still shows who asked first after a deleted request's ID is given out again.
+    private final int submissionOrder;
     private double remainingQuantity;
     private boolean hasReceivedAllocation;
 
     public FoodRequest(int id, Recipient recipient, String foodName, double quantity, String unit,
-            LocalDate requestDate) {
+            LocalDate requestDate, int submissionOrder) {
         if (id <= 0) {
             throw new IllegalArgumentException("Food Request ID must be a positive number.");
         }
@@ -44,6 +49,10 @@ public class FoodRequest {
             throw new IllegalArgumentException("Request date is required.");
         }
 
+        if (submissionOrder <= 0) {
+            throw new IllegalArgumentException("Submission order must be a positive number.");
+        }
+
         // Preserve the original demand while allocations reduce the outstanding balance.
         this.id = id;
         this.recipient = recipient;
@@ -51,6 +60,7 @@ public class FoodRequest {
         this.quantity = quantity;
         this.unit = unit.trim();
         this.requestDate = requestDate;
+        this.submissionOrder = submissionOrder;
         this.remainingQuantity = quantity;
     }
 
@@ -76,6 +86,10 @@ public class FoodRequest {
 
     public LocalDate getRequestDate() {
         return requestDate;
+    }
+
+    public int getSubmissionOrder() {
+        return submissionOrder;
     }
 
     // MatchingEngine compares this key with the key from the donated FoodItem.

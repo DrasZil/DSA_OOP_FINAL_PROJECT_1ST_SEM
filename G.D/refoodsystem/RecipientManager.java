@@ -1,5 +1,6 @@
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /** Owns recipient registrations and the requests they submit. */
@@ -7,23 +8,45 @@ public class RecipientManager {
 
     private final List<Recipient> recipients = new ArrayList<>();
     private final List<FoodRequest> requests = new ArrayList<>();
+    private int nextSubmissionOrder = 1;
 
-    private int nextRequestId = 1;
-    private int nextRecipientId = 1;
 
     // Recipient directory: the menu choice determines which Recipient subclass is created.
     public Recipient registerRecipient(int type, String name, String contact,
             String contactPerson) {
+        int id = lowestFreeRecipientId();
         Recipient recipient = switch (type) {
-            case 1 -> new CommunityPantry(nextRecipientId, name, contact, contactPerson);
-            case 2 -> new CharityOrganization(nextRecipientId, name, contact, contactPerson);
+            case 1 -> new CommunityPantry(id, name, contact, contactPerson);
+            case 2 -> new CharityOrganization(id, name, contact, contactPerson);
             default -> throw new IllegalArgumentException("Unknown organization type.");
         };
 
         requireUniqueRecipient(recipient.getUserName(), recipient.getContact(), null);
         recipients.add(recipient);
-        nextRecipientId++;
+        // Keep the directory in ID order, since a reused ID can be lower than existing ones.
+        recipients.sort(Comparator.comparingInt(Recipient::getId));
         return recipient;
+    }
+
+    // A deleted recipient's ID is free again. Recipients with requests can't be deleted, so no
+    // request ever ends up pointing at a reused ID.
+    private int lowestFreeRecipientId() {
+        int id = 1;
+        while (isRecipientIdUsed(id)) {
+            id++;
+        }
+
+        return id;
+    }
+
+    private boolean isRecipientIdUsed(int id) {
+        for (Recipient recipient : recipients) {
+            if (recipient.getId() == id) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public Recipient findRecipient(int id) {
@@ -72,11 +95,32 @@ public class RecipientManager {
 
     // Food requests: Main records demand here. MatchingEngine later reduces the outstanding amount.
     public FoodRequest createRequest(int recipientId, String food, double quantity, String unit) {
-        FoodRequest request = new FoodRequest(nextRequestId, findRecipient(recipientId), food,
-                quantity, unit, LocalDate.now());
+        FoodRequest request = new FoodRequest(lowestFreeRequestId(), findRecipient(recipientId),
+                food, quantity, unit, LocalDate.now(), nextSubmissionOrder);
         requests.add(request);
-        nextRequestId++;
+        nextSubmissionOrder++;
         return request;
+    }
+
+    // A deleted request's ID is free again. A request with distributions can't be deleted,
+    // so no distribution ever ends up pointing at a reused ID.
+    private int lowestFreeRequestId() {
+        int id = 1;
+        while (isRequestIdUsed(id)) {
+            id++;
+        }
+
+        return id;
+    }
+
+    private boolean isRequestIdUsed(int id) {
+        for (FoodRequest request : requests) {
+            if (request.getId() == id) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public FoodRequest findRequest(int id) {
@@ -99,14 +143,20 @@ public class RecipientManager {
             throw new IllegalArgumentException(FoodRequest.EDIT_LOCK_MESSAGE);
         }
 
-        // Preserve the ID and creation date when replacing an unallocated request.
+        // Preserve the ID, creation date, and place in line when replacing an unallocated request.
         FoodRequest updated = new FoodRequest(id, findRecipient(recipientId), food, quantity,
-                unit, original.getRequestDate());
+                unit, original.getRequestDate(), original.getSubmissionOrder());
         requests.set(requests.indexOf(original), updated);
     }
 
     public void deleteRequest(int id) {
-        requests.remove(findRequest(id));
+        FoodRequest request = findRequest(id);
+        // Distribution history keeps pointing at this request, so it must stay.
+        if (request.hasAllocations()) {
+            throw new IllegalArgumentException(FoodRequest.DELETE_LOCK_MESSAGE);
+        }
+
+        requests.remove(request);
     }
 
     private void requireUniqueRecipient(String name, String contact, Recipient current) {
