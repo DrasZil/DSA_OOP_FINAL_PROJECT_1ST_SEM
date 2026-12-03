@@ -7,6 +7,7 @@ import java.util.TreeMap;
 /** Builds a summary of registered stock, outstanding requests, and completed distributions. */
 public class ReportManager {
 
+    // Menu 7 reads live balances from the two managers and distribution history from MatchingEngine.
     public String generateSummary(DonationManager donations, RecipientManager recipients,
             List<Distribution> distributions) {
         if (donations == null || recipients == null || distributions == null) {

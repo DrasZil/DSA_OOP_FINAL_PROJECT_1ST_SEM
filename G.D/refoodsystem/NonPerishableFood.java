@@ -2,6 +2,7 @@
 public class NonPerishableFood extends FoodItem {
 
     public NonPerishableFood(String name, double quantity, String unit, String expirationDate) {
+        // FoodItem initializes and validates the shared batch fields.
         super(name, quantity, unit, expirationDate);
     }
 

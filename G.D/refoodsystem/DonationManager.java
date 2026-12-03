@@ -16,6 +16,7 @@ public class DonationManager {
     private final List<Donation> donations = new LinkedList<>();
     private int nextDonationId = 1;
 
+    // Main uses these methods to manage registered organizations.
     public Donor registerDonor(String name, String contact, Set<Donor.Category> categories) {
         Donor donor = new Donor(nextDonorId, name, contact, categories);
         requireUniqueDonor(donor.getUserName(), donor.getContact(), null);
@@ -63,6 +64,7 @@ public class DonationManager {
         donors.remove(record);
     }
 
+    // Donation batches: each Donation connects one registered Donor to one FoodItem.
     public Donation createDonation(int donorId, FoodItem food) {
         requireUnsharedBatch(food, null);
 
@@ -106,6 +108,7 @@ public class DonationManager {
     }
 
     // Aggregate compatible batches from live stock in the order first encountered.
+    // Request picker: Main.selectFood() displays the combined stock for each food and unit.
     public List<AvailableFood> getAvailableFood() {
         Map<List<String>, AvailableFood> products = new LinkedHashMap<>();
         LocalDate today = LocalDate.now();
@@ -173,5 +176,9 @@ public class DonationManager {
 
     /** An item on the request menu with the total quantity across eligible batches. */
     public record AvailableFood(String name, String unit, BigDecimal quantity) {
+        // Main compares this product with a request using FoodItem's name-and-unit rule.
+        List<String> stockKey() {
+            return FoodItem.stockKey(name, unit);
+        }
     }
 }

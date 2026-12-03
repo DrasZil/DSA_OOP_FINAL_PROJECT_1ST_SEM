@@ -8,6 +8,7 @@ public class Donor extends User {
     private EnumSet<Category> categories;
 
     public Donor(int id, String name, String contact, Set<Category> categories) {
+        // User initializes the organization ID, name, and contact number.
         super(id, name, contact);
         setCategories(categories);
     }
@@ -22,6 +23,7 @@ public class Donor extends User {
 
     public void updateDetails(String name, String contact, Set<Category> categories) {
         EnumSet<Category> checked = checkedCategories(categories);
+        // User.updateDetails validates and saves the two shared organization fields.
         super.updateDetails(name, contact);
         this.categories = checked;
     }

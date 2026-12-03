@@ -15,32 +15,37 @@ public class Main {
     private static final int BACK = 0;
     private static final int SAVE_UPDATE = 9;
 
+    // One console session shares its input and records across all menus.
+    private final Scanner input;
+    private final DonationManager donations = new DonationManager();
+    private final RecipientManager recipients = new RecipientManager();
+    private final MatchingEngine matching = new MatchingEngine();
+    private final SortingManager sorting = new SortingManager();
+    private final ReportManager reports = new ReportManager();
+
+    private Main(Scanner input) {
+        this.input = input;
+    }
+
     public static void main(String[] args) {
         try (Scanner input = new Scanner(System.in)) {
-            runMenu(input);
+            Main console = new Main(input);
+            console.runMenu();
         } catch (NoSuchElementException endOfInput) {
             System.out.println("  Input closed. Exiting REFOOD.");
         }
     }
 
-    private static void runMenu(Scanner input) {
-        // These managers keep the same records throughout a session.
-        DonationManager donations = new DonationManager();
-        RecipientManager recipients = new RecipientManager();
-        MatchingEngine matching = new MatchingEngine();
-        SortingManager sorting = new SortingManager();
-        ReportManager reports = new ReportManager();
-
+    private void runMenu() {
         while (true) {
-            System.out.println("\n=== REFOOD | Main menu ===");
-            System.out.println(DIVIDER);
+            printHeading("Main menu");
             System.out.println("  1. Donors\n  2. Recipients\n  3. Donations\n  4. Food requests"
                     + "\n  5. Match donations to requests\n  6. Sorted views"
                     + "\n  7. Summary report");
             System.out.println(DIVIDER);
             System.out.println("  0. Exit");
 
-            int menu = readChoice(input, "Select a menu option", 7);
+            int menu = readChoice("Select a menu option", 7);
 
             switch (menu) {
                 case 0:
@@ -51,57 +56,48 @@ public class Main {
                     break;
 
                 case 6:
-                    showSortedViews(input, donations, recipients, sorting);
+                    showSortedViews();
                     break;
 
                 case 7:
                     List<Distribution> history = matching.getDistributions();
-                    System.out.println("\n=== REFOOD | Summary report ===");
-                    System.out.println(DIVIDER);
+                    printHeading("Summary report");
                     System.out.print(reports.generateSummary(donations, recipients, history));
                     reports.displayDistributions(history);
                     break;
 
                 default:
-                    runRecordMenu(input, menu, donations, recipients);
+                    runRecordMenu(menu);
             }
         }
     }
 
-    private static void runRecordMenu(Scanner input, int menu, DonationManager donations,
-            RecipientManager recipients) {
+    private void runRecordMenu(int menu) {
         String[] headings = {"", "Donors", "Recipients", "Donations", "Food requests"};
         String[] entities = {"", "Donor", "Recipient", "Donation", "Food Request"};
 
         while (true) {
-            System.out.println("\n=== REFOOD | " + headings[menu] + " ===");
-            System.out.println(DIVIDER);
+            printHeading(headings[menu]);
             System.out.println("  1. Create\n  2. List\n  3. Find by " + entities[menu]
                     + " ID\n  4. Update\n  5. Delete");
-            System.out.println(DIVIDER);
-            System.out.println("  0. Back");
+            printBackOption();
 
-            int action = readChoice(input, "Select an action", 5);
-            if (action == 0) {
-                return;
-            }
+            int action = readChoice("Select an action", 5);
+            if (action == 0) return;
 
             try {
-                switch (menu) {
-                    case 1:
-                        donorAction(input, donations, action);
-                        break;
-                    case 2:
-                        recipientAction(input, recipients, action);
-                        break;
-                    case 3:
-                        donationAction(input, donations, action);
-                        break;
-                    case 4:
-                        requestAction(input, recipients, donations, action);
-                        break;
+                if (action == 1) {
+                    switch (menu) {
+                        case 1 -> createDonor();
+                        case 2 -> createRecipient();
+                        case 3 -> createDonation();
+                        case 4 -> createRequest();
+                    }
+                } else if (action == 2) {
+                    listRecords(menu);
+                } else {
+                    openRecord(menu, action, entities[menu]);
                 }
-
                 System.out.println();
             } catch (IllegalArgumentException error) {
                 System.out.println("  " + error.getMessage());
@@ -109,55 +105,93 @@ public class Main {
         }
     }
 
-    private static void donorAction(Scanner input, DonationManager manager, int action) {
-        if (action == 1) {
-            createDonor(input, manager);
-            return;
-        }
-
-        if (action == 2) {
-            System.out.println("  --- Donor directory ---\n");
-            manager.displayDonors();
-            return;
-        }
-
-        int donorId = selectOrganization(input, manager.getDonors(), "Donor");
-        if (donorId == 0) {
-            return;
-        }
-
-        Donor donor = manager.findDonor(donorId);
-        donor.displayInfo();
-
-        if (action == 4) {
-            updateDonor(input, manager, donor);
-        } else if (action == 5 && confirm(input, "Delete Donor ID " + donorId)) {
-            manager.deleteDonor(donorId);
-            System.out.println("  Deleted Donor ID " + donorId + ".");
+    private void listRecords(int menu) {
+        switch (menu) {
+            case 1 -> {
+                System.out.println("  --- Donor directory ---\n");
+                donations.displayDonors();
+            }
+            case 2 -> {
+                System.out.println("  --- Recipient directory ---");
+                System.out.println();
+                recipients.displayRecipients();
+            }
+            case 3 -> {
+                System.out.println("  --- Donation batches ---");
+                System.out.println();
+                donations.displayDonations();
+            }
+            case 4 -> {
+                System.out.println("  --- Food requests ---");
+                showRequests(recipients.getRequests());
+            }
         }
     }
 
-    private static void createDonor(Scanner input, DonationManager manager) {
+    // Find, update and delete all start by selecting and displaying the record.
+    private void openRecord(int menu, int action, String label) {
+        int id;
+        switch (menu) {
+            case 1 -> id = selectOrganization(donations.getDonors(), label);
+            case 2 -> id = selectOrganization(recipients.getRecipients(), label);
+            case 3 -> id = selectDonation(donations.getDonations());
+            default -> id = selectRequest(recipients.getRequests());
+        }
+        if (id == BACK) return;
+
+        switch (menu) {
+            case 1 -> {
+                Donor donor = donations.findDonor(id);
+                donor.displayInfo();
+                if (action == 4) updateDonor(donor);
+            }
+            case 2 -> {
+                Recipient recipient = recipients.findRecipient(id);
+                recipient.displayInfo();
+                if (action == 4) updateRecipient(recipient);
+            }
+            case 3 -> {
+                Donation donation = donations.findDonation(id);
+                donation.displayInfo();
+                if (action == 4) updateDonation(donation);
+            }
+            case 4 -> {
+                FoodRequest request = recipients.findRequest(id);
+                request.displayInfo();
+                if (action == 4) updateRequest(request);
+            }
+        }
+        if (action == 5 && confirm("Delete " + label + " ID " + id)) {
+            switch (menu) {
+                case 1 -> donations.deleteDonor(id);
+                case 2 -> recipients.deleteRecipient(id);
+                case 3 -> donations.deleteDonation(id);
+                case 4 -> recipients.deleteRequest(id);
+            }
+            System.out.println("  Deleted " + label + " ID " + id + ".");
+        }
+    }
+
+    // Donors (menu 1): DonationManager stores registrations and updates Donor records.
+    private void createDonor() {
         System.out.println("  --- Register donor ---");
         showFormBackHint();
-        Set<Donor.Category> categories = readCategories(input);
+        Set<Donor.Category> categories = readCategories();
         if (categories.isEmpty()) {
             return;
         }
 
-        String name = readText(input, "Organization name (e.g., Market Hub)");
-        if (name == null) {
-            return;
-        }
+        String name = readText("Organization name (e.g., Market Hub)");
+        if (name == null) return;
 
-        String contact = readText(input, "Contact number (e.g., 09171234567)");
+        String contact = readText("Contact number (e.g., 09171234567)");
         if (contact != null) {
-            Donor donor = manager.registerDonor(name, contact, categories);
+            Donor donor = donations.registerDonor(name, contact, categories);
             System.out.println("  Registered Donor ID " + donor.getId() + ".");
         }
     }
 
-    private static void updateDonor(Scanner input, DonationManager manager, Donor donor) {
+    private void updateDonor(Donor donor) {
         showFormBackHint();
 
         // Keep field changes in local variables until the user chooses Save.
@@ -170,733 +204,41 @@ public class Main {
                     + "\n2. Contact number: " + contact
                     + "\n3. Categories: " + Donor.describeCategories(categories));
 
-            switch (readUpdateChoice(input, 3)) {
-                case SAVE_UPDATE:
-                    try {
-                        manager.updateDonor(donor.getId(), name, contact, categories);
-                        System.out.println("  Updated Donor ID " + donor.getId() + ".");
-                        return;
-                    } catch (IllegalArgumentException error) {
-                        System.out.println("  " + error.getMessage());
-                    }
-                    break;
+            int field = readUpdateChoice(3);
+            if (field == BACK) return;
 
-                case 1:
-                    name = editText(input, "Organization name", name);
-                    break;
-
-                case 2:
-                    contact = editText(input, "Contact number", contact);
-                    break;
-
-                case 3:
-                    Set<Donor.Category> replacement = readCategories(input);
-                    if (!replacement.isEmpty()
-                            && confirmField(input, "Categories",
-                                    Donor.describeCategories(replacement))) {
-                        categories = replacement;
-                    }
-                    break;
-
-                case BACK:
-                    return;
-            }
-        }
-    }
-
-    private static void recipientAction(Scanner input, RecipientManager manager, int action) {
-        if (action == 1) {
-            createRecipient(input, manager);
-            return;
-        }
-
-        if (action == 2) {
-            System.out.println("  --- Recipient directory ---");
-            System.out.println();
-            manager.displayRecipients();
-            return;
-        }
-
-        int recipientId = selectOrganization(input, manager.getRecipients(), "Recipient");
-        if (recipientId == 0) {
-            return;
-        }
-
-        Recipient recipient = manager.findRecipient(recipientId);
-        recipient.displayInfo();
-
-        if (action == 4) {
-            updateRecipient(input, manager, recipient);
-        } else if (action == 5 && confirm(input, "Delete Recipient ID " + recipientId)) {
-            manager.deleteRecipient(recipientId);
-            System.out.println("  Deleted Recipient ID " + recipientId + ".");
-        }
-    }
-
-    private static void createRecipient(Scanner input, RecipientManager manager) {
-        System.out.println("  --- Register recipient ---");
-        System.out.println("  1. Community pantry\n  2. Charity organization");
-        System.out.println(DIVIDER);
-        System.out.println("  0. Back");
-        int type = readChoice(input, "Select recipient type", 2);
-        if (type == 0) {
-            return;
-        }
-
-        showFormBackHint();
-        String name = readText(input, "Organization name (e.g., Riverside Pantry)");
-        if (name == null) {
-            return;
-        }
-
-        String contact = readText(input, "Contact number (e.g., 09171234567)");
-        if (contact == null) {
-            return;
-        }
-
-        String contactPerson = readText(input, "Contact person (e.g., Ana Reyes)");
-        if (contactPerson != null) {
-            Recipient recipient = manager.registerRecipient(type, name, contact, contactPerson);
-            System.out.println("  Registered Recipient ID " + recipient.getId() + ".");
-        }
-    }
-
-    private static void updateRecipient(Scanner input, RecipientManager manager,
-            Recipient recipient) {
-        showFormBackHint();
-        String name = recipient.getUserName();
-        String contact = recipient.getContact();
-        String contactPerson = recipient.getContactPerson();
-
-        while (true) {
-            showUpdateMenu("Recipient", recipient.getId(), "1. Organization name: " + name
-                    + "\n2. Contact number: " + contact + "\n3. Contact person: " + contactPerson);
-
-            switch (readUpdateChoice(input, 3)) {
-                case SAVE_UPDATE:
-                    try {
-                        manager.updateRecipient(recipient.getId(), name, contact, contactPerson);
-                        System.out.println("  Updated Recipient ID " + recipient.getId() + ".");
-                        return;
-                    } catch (IllegalArgumentException error) {
-                        System.out.println("  " + error.getMessage());
-                    }
-                    break;
-
-                case 1:
-                    name = editText(input, "Organization name", name);
-                    break;
-
-                case 2:
-                    contact = editText(input, "Contact number", contact);
-                    break;
-
-                case 3:
-                    contactPerson = editText(input, "Contact person", contactPerson);
-                    break;
-
-                case BACK:
-                    return;
-            }
-        }
-    }
-
-    private static void donationAction(Scanner input, DonationManager manager, int action) {
-        if (action == 1) {
-            createDonation(input, manager);
-            return;
-        }
-
-        if (action == 2) {
-            System.out.println("  --- Donation batches ---");
-            System.out.println();
-            manager.displayDonations();
-            return;
-        }
-
-        int donationId = selectDonation(input, manager.getDonations());
-        if (donationId == 0) {
-            return;
-        }
-
-        Donation donation = manager.findDonation(donationId);
-        donation.displayInfo();
-
-        if (action == 4) {
-            updateDonation(input, manager, donation);
-        } else if (action == 5 && confirm(input, "Delete Donation ID " + donationId)) {
-            manager.deleteDonation(donationId);
-            System.out.println("  Deleted Donation ID " + donationId + ".");
-        }
-    }
-
-    private static void createDonation(Scanner input, DonationManager manager) {
-        int donorId = selectOrganization(input, manager.getDonors(), "Donor");
-        if (donorId == 0) {
-            return;
-        }
-
-        FoodItem food = readFoodBatch(input);
-        if (food != null) {
-            Donation donation = manager.createDonation(donorId, food);
-            System.out.println("  Created Donation ID " + donation.getId() + ".");
-        }
-    }
-
-    private static FoodItem readFoodBatch(Scanner input) {
-        int type = readFoodType(input);
-        if (type == 0) {
-            return null;
-        }
-
-        System.out.println("  --- Record donation ---");
-        showFormBackHint();
-        String name = readText(input, "Food name (e.g., Bread)");
-        if (name == null) {
-            return null;
-        }
-
-        Double quantity = readQuantity(input, null);
-        if (quantity == null) {
-            return null;
-        }
-
-        String unit = readText(input, "Unit (e.g., kg or pieces)");
-        if (unit == null) {
-            return null;
-        }
-
-        String expiry = readExpirationDate(input);
-        if (expiry == null) {
-            return null;
-        }
-
-        return makeFoodBatch(type, name, quantity, unit, expiry);
-    }
-
-    private static int readFoodType(Scanner input) {
-        System.out.println("  --- Food type ---");
-        System.out.println("  1. Perishable\n  2. Non-perishable");
-        System.out.println(DIVIDER);
-        System.out.println("  0. Back");
-        return readChoice(input, "Select food type", 2);
-    }
-
-    private static FoodItem makeFoodBatch(int type, String name, double quantity, String unit,
-            String expiry) {
-        if (type == 1) {
-            return new PerishableFood(name, quantity, unit, expiry);
-        }
-
-        return new NonPerishableFood(name, quantity, unit, expiry);
-    }
-
-    private static void updateDonation(Scanner input, DonationManager manager, Donation donation) {
-        showFormBackHint();
-        Donor donor = donation.getDonor();
-        FoodItem currentFood = donation.getFoodItem();
-        int type = 2;
-        if (currentFood instanceof PerishableFood) {
-            type = 1;
-        }
-
-        // Edit a separate batch so a cancellation never changes live stock.
-        FoodItem draft = makeFoodBatch(type, currentFood.getName(), currentFood.getQuantity(),
-                currentFood.getUnit(), currentFood.getExpirationDate());
-
-        while (true) {
-            showUpdateMenu("Donation", donation.getId(), "1. " + organizationSummary(donor, "Donor")
-                    + "\n2. Food type: " + draft.getFoodType()
-                    + "\n3. Food name: " + draft.getName()
-                    + "\n4. Available quantity: " + draft.getQuantity()
-                    + "\n5. Unit: " + draft.getUnit()
-                    + "\n6. Expiration date: " + draft.getExpirationDate());
-
-            int field = readUpdateChoice(input, 6);
-            if (field == BACK) {
-                return;
-            }
-
-            if (field == SAVE_UPDATE) {
+            if (field == 1) {
+                name = editText("Organization name", name);
+            } else if (field == 2) {
+                contact = editText("Contact number", contact);
+            } else if (field == 3) {
+                Set<Donor.Category> replacement = readCategories();
+                if (!replacement.isEmpty()
+                        && confirmField("Categories",
+                                Donor.describeCategories(replacement))) {
+                    categories = replacement;
+                }
+            } else if (field == SAVE_UPDATE) {
                 try {
-                    manager.updateDonation(donation.getId(), donor.getId(), draft);
-                    System.out.println("  Updated Donation ID " + donation.getId() + ".");
+                    donations.updateDonor(donor.getId(), name, contact, categories);
+                    System.out.println("  Updated Donor ID " + donor.getId() + ".");
                     return;
                 } catch (IllegalArgumentException error) {
                     System.out.println("  " + error.getMessage());
-                    continue;
                 }
             }
-
-            if (field == 1) {
-                int donorId = selectOrganization(input, manager.getDonors(), "Donor");
-                if (donorId != 0 && confirmField(input, "Donor ID", Integer.toString(donorId))) {
-                    donor = manager.findDonor(donorId);
-                }
-            } else {
-                draft = editDonationFood(input, draft, field);
-            }
         }
     }
 
-    private static FoodItem editDonationFood(Scanner input, FoodItem draft, int field) {
-        switch (field) {
-            case 2:
-                int type = readFoodType(input);
-                if (type != 0) {
-                    FoodItem replacement = makeFoodBatch(type, draft.getName(), draft.getQuantity(),
-                            draft.getUnit(), draft.getExpirationDate());
-                    if (confirmField(input, "Food type", replacement.getFoodType())) {
-                        return replacement;
-                    }
-                }
-                break;
-
-            case 3:
-                draft.setName(editText(input, "Food name", draft.getName()));
-                break;
-
-            case 4:
-                Double quantity = readQuantity(input, null);
-                if (quantity != null
-                        && confirmField(input, "Available quantity", quantity.toString())) {
-                    draft.setQuantity(quantity);
-                }
-                break;
-
-            case 5:
-                draft.setUnit(editText(input, "Unit", draft.getUnit()));
-                break;
-
-            case 6:
-                String expiry = readExpirationDate(input);
-                if (expiry != null && confirmField(input, "Expiration date", expiry)) {
-                    draft.setExpirationDate(expiry);
-                }
-                break;
-        }
-
-        return draft;
-    }
-
-    private static void requestAction(Scanner input, RecipientManager manager,
-            DonationManager donations, int action) {
-        if (action == 1) {
-            createRequest(input, manager, donations);
-            return;
-        }
-
-        if (action == 2) {
-            System.out.println("  --- Food requests ---");
-            showRequests(manager.getRequests());
-            return;
-        }
-
-        int requestId = selectRequest(input, manager.getRequests());
-        if (requestId == 0) {
-            return;
-        }
-
-        FoodRequest request = manager.findRequest(requestId);
-        request.displayInfo();
-
-        if (action == 4) {
-            updateRequest(input, manager, donations, request);
-        } else if (action == 5 && confirm(input, "Delete Food Request ID " + requestId)) {
-            manager.deleteRequest(requestId);
-            System.out.println("  Deleted Food Request ID " + requestId + ".");
-        }
-    }
-
-    private static void showRequests(List<FoodRequest> requests) {
-        if (requests.isEmpty()) {
-            System.out.println("  No food requests recorded.");
-        }
-
-        for (FoodRequest request : requests) {
-            request.displayInfo();
-        }
-    }
-
-    private static void createRequest(Scanner input, RecipientManager manager,
-            DonationManager donations) {
-        List<DonationManager.AvailableFood> available = donations.getAvailableFood();
-        if (available.isEmpty()) {
-            System.out.println("  No eligible food is available to request.");
-            return;
-        }
-
-        int recipientId = selectOrganization(input, manager.getRecipients(), "Recipient");
-        if (recipientId == 0) {
-            return;
-        }
-
-        DonationManager.AvailableFood food = selectFood(input, available);
-        if (food == null) {
-            return;
-        }
-
-        System.out.println("  --- Request quantity ---");
-        showFormBackHint();
-        Double quantity = readQuantity(input, food.quantity());
-        if (quantity != null) {
-            FoodRequest request = manager.createRequest(
-                    recipientId, food.name(), quantity, food.unit());
-            System.out.println("  Created Food Request ID " + request.getId() + ".");
-        }
-    }
-
-    private static void updateRequest(Scanner input, RecipientManager manager,
-            DonationManager donations, FoodRequest request) {
-        if (request.hasAllocations()) {
-            System.out.println(
-                    "  This food request has already received food and cannot be edited.");
-            return;
-        }
-
-        List<DonationManager.AvailableFood> available = donations.getAvailableFood();
-        showFormBackHint();
-        Recipient recipient = request.getRecipient();
-        String name = request.getFoodName();
-        String unit = request.getUnit();
-        double quantity = request.getQuantity();
-
-        while (true) {
-            showUpdateMenu("Food Request", request.getId(),
-                    "1. " + organizationSummary(recipient, "Recipient")
-                    + "\n2. Food: " + name + " (" + unit + ")"
-                    + "\n3. Quantity: " + quantity + " " + unit);
-
-            switch (readUpdateChoice(input, 3)) {
-                case SAVE_UPDATE:
-                    manager.updateRequest(request.getId(), recipient.getId(), name, quantity, unit);
-                    System.out.println("  Updated Food Request ID " + request.getId() + ".");
-                    return;
-
-                case 1:
-                    int recipientId = selectOrganization(
-                            input, manager.getRecipients(), "Recipient");
-                    if (recipientId != 0
-                            && confirmField(input, "Recipient ID", Integer.toString(recipientId))) {
-                        recipient = manager.findRecipient(recipientId);
-                    }
-                    break;
-
-                case 2:
-                    DonationManager.AvailableFood food = selectRequestReplacement(
-                            input, available, name, unit, quantity);
-                    if (food != null) {
-                        name = food.name();
-                        unit = food.unit();
-                    }
-                    break;
-
-                case 3:
-                    BigDecimal limit = requestQuantityLimit(available, request, name, unit);
-                    Double replacement = readQuantity(input, limit);
-                    if (replacement != null
-                            && confirmField(input, "Quantity", replacement + " " + unit)) {
-                        quantity = replacement;
-                    }
-                    break;
-
-                case BACK:
-                    return;
-            }
-        }
-    }
-
-    private static DonationManager.AvailableFood selectRequestReplacement(Scanner input,
-            List<DonationManager.AvailableFood> available, String name, String unit,
-            double quantity) {
-        DonationManager.AvailableFood food = selectFood(input, available);
-        if (food == null
-                || FoodItem.stockKey(name, unit).equals(
-                        FoodItem.stockKey(food.name(), food.unit()))) {
-            return null;
-        }
-
-        if (BigDecimal.valueOf(quantity).compareTo(food.quantity()) > 0) {
-            System.out.println("  Only " + formatQuantity(food.quantity()) + " " + food.unit()
-                    + " available. Reduce the requested quantity before changing food.");
-            return null;
-        }
-
-        if (confirmField(input, "Food", food.name() + " (" + food.unit() + ")")) {
-            return food;
-        }
-
-        return null;
-    }
-
-    private static BigDecimal requestQuantityLimit(List<DonationManager.AvailableFood> available,
-            FoodRequest original, String name, String unit) {
-        // Existing demand may be retained or reduced after its original stock falls.
-        List<String> key = FoodItem.stockKey(name, unit);
-        BigDecimal maximum = BigDecimal.ZERO;
-
-        if (key.equals(FoodItem.stockKey(original.getFoodName(), original.getUnit()))) {
-            maximum = BigDecimal.valueOf(original.getQuantity());
-        }
-
-        for (DonationManager.AvailableFood food : available) {
-            if (key.equals(FoodItem.stockKey(food.name(), food.unit()))) {
-                return maximum.max(food.quantity());
-            }
-        }
-
-        return maximum;
-    }
-
-    private static DonationManager.AvailableFood selectFood(Scanner input,
-            List<DonationManager.AvailableFood> available) {
-        if (available.isEmpty()) {
-            System.out.println("  No eligible food is currently available.");
-            return null;
-        }
-
-        System.out.println("  --- Available food ---");
-        for (int i = 0; i < available.size(); i++) {
-            DonationManager.AvailableFood food = available.get(i);
-            System.out.println("  " + (i + 1) + ". " + food.name() + " | "
-                    + formatQuantity(food.quantity()) + " " + food.unit() + " available");
-        }
-
-        System.out.println(DIVIDER);
-        System.out.println("  0. Back");
-        int choice = readChoice(input, "Select a food number", available.size());
-        if (choice == 0) {
-            return null;
-        }
-
-        return available.get(choice - 1);
-    }
-
-    private static int selectOrganization(Scanner input, List<? extends User> records,
-            String label) {
-        System.out.println("  --- " + label + " records ---");
-        List<Integer> ids = new ArrayList<>();
-
-        for (User record : records) {
-            ids.add(record.getId());
-            System.out.println("  " + organizationSummary(record, label));
-        }
-
-        return readRecordId(input, label, ids);
-    }
-
-    private static int selectDonation(Scanner input, List<Donation> records) {
-        System.out.println("  --- Donation records ---");
-        List<Integer> ids = new ArrayList<>();
-
-        for (Donation donation : records) {
-            ids.add(donation.getId());
-            System.out.println("  " + donationSummary(donation));
-        }
-
-        return readRecordId(input, "Donation", ids);
-    }
-
-    private static int selectRequest(Scanner input, List<FoodRequest> records) {
-        System.out.println("  --- Food request records ---");
-        List<Integer> ids = new ArrayList<>();
-
-        for (FoodRequest request : records) {
-            ids.add(request.getId());
-            System.out.println("  " + requestSummary(request));
-        }
-
-        return readRecordId(input, "Food Request", ids);
-    }
-
-    private static int readRecordId(Scanner input, String label, List<Integer> ids) {
-        if (ids.isEmpty()) {
-            System.out.println("  No " + label.toLowerCase(Locale.ROOT)
-                    + " records to select. Create a record first.");
-            return 0;
-        }
-
-        System.out.println(DIVIDER);
-        System.out.println("  0. Back");
-        while (true) {
-            int id = readWholeNumber(input, label + " ID");
-            if (id == 0 || ids.contains(id)) {
-                return id;
-            }
-
-            System.out.println(label + " ID " + id + " is not listed. Enter an existing " + label
-                    + " ID or 0 to go back.");
-        }
-    }
-
-    private static String organizationSummary(User organization, String label) {
-        String summary = label + " ID " + organization.getId() + " | " + organization.getUserName()
-                + " | " + organization.getRole();
-
-        if (organization instanceof Recipient recipient) {
-            return summary + " | Contact person: " + recipient.getContactPerson();
-        }
-
-        return summary;
-    }
-
-    private static String donationSummary(Donation donation) {
-        FoodItem food = donation.getFoodItem();
-
-        return "Donation ID " + donation.getId() + " | " + food.getName() + " | "
-                + donation.getAvailableQuantity() + " " + food.getUnit()
-                + " | Expires " + food.getExpirationDate()
-                + " | Donor ID " + donation.getDonor().getId()
-                + " (" + donation.getDonor().getUserName() + ")";
-    }
-
-    private static String requestSummary(FoodRequest request) {
-        Recipient recipient = request.getRecipient();
-
-        return "Food Request ID " + request.getId() + " | Recipient ID " + recipient.getId() + " ("
-                + recipient.getUserName() + ") | " + request.getFoodName()
-                + " | " + request.getRemainingQuantity()
-                + " " + request.getUnit() + " remaining | "
-                + FoodItem.formatDate(request.getRequestDate());
-    }
-
-    private static void showMatches(List<Distribution> distributions) {
-        System.out.println("\n=== REFOOD | Matching results ===");
-        System.out.println(DIVIDER);
-        if (distributions.isEmpty()) {
-            System.out.println("  No new distributions.");
-            System.out.println("  A match needs available, unexpired stock and an");
-            System.out.println("  outstanding request for the same food and unit.");
-            return;
-        }
-
-        System.out.println("  New distributions: " + distributions.size());
-        for (Distribution distribution : distributions) {
-            distribution.displayInfo();
-        }
-    }
-
-    private static void showSortedViews(Scanner input, DonationManager donations,
-            RecipientManager recipients, SortingManager sortingManager) {
-        System.out.println("\n=== REFOOD | Sorted views ===");
-        System.out.println(DIVIDER);
-        System.out.println("  1. Donations by expiration date, then food name\n"
-                + "  2. Food requests by request date, then ID");
-        System.out.println(DIVIDER);
-        System.out.println("  0. Back");
-        int view = readChoice(input, "Select a sorted view", 2);
-
-        if (view == 1) {
-            List<Donation> records = donations.getDonations();
-            if (records.isEmpty()) {
-                System.out.println("  No records to sort.");
-                return;
-            }
-
-            System.out.println("  --- Before sorting (entry order) ---");
-            printDonationSummaries(records);
-            System.out.println();
-
-            System.out.println("  --- After sorting ---");
-            printDonationSummaries(sortingManager.sortDonationsByExpiry(records));
-        } else if (view == 2) {
-            List<FoodRequest> records = recipients.getRequests();
-            if (records.isEmpty()) {
-                System.out.println("  No records to sort.");
-                return;
-            }
-
-            System.out.println("  --- Before sorting (entry order) ---");
-            printRequestSummaries(records);
-
-            System.out.println("  --- After sorting ---");
-            printRequestSummaries(sortingManager.sortRequestsByDate(records));
-        }
-    }
-
-    private static void printDonationSummaries(List<Donation> donations) {
-        for (Donation donation : donations) {
-            System.out.println("  " + donationSummary(donation));
-        }
-    }
-
-    private static void printRequestSummaries(List<FoodRequest> requests) {
-        for (FoodRequest request : requests) {
-            System.out.println("  " + requestSummary(request));
-        }
-    }
-
-    private static void showUpdateMenu(String label, int id, String fields) {
-        System.out.println("\n=== REFOOD | Update " + label + " ===");
-        System.out.println(DIVIDER);
-        System.out.println("  " + label + " ID: " + id);
-        System.out.println("  " + fields.replace("\n", "\n  "));
-        System.out.println(DIVIDER);
-        System.out.println("  " + SAVE_UPDATE
-                + ". Save changes\n  0. Back (discard unsaved changes)");
-    }
-
-    private static int readUpdateChoice(Scanner input, int fieldCount) {
-        while (true) {
-            int field = readWholeNumber(input, "Select an update option");
-            if (field == BACK) {
-                System.out.println("  Update cancelled. Draft changes discarded.");
-                return field;
-            }
-
-            if (field == SAVE_UPDATE || (field >= 1 && field <= fieldCount)) {
-                return field;
-            }
-
-            System.out.println("  Choose a field, " + SAVE_UPDATE + " to save, or 0 to go back.");
-        }
-    }
-
-    private static String editText(Scanner input, String label, String current) {
-        String replacement = readText(input, "New " + label.toLowerCase(Locale.ROOT));
-        if (replacement != null && confirmField(input, label, replacement)) {
-            return replacement;
-        }
-
-        return current;
-    }
-
-    private static boolean confirmField(Scanner input, String label, String value) {
-        if (confirm(input, "Set " + label + " to " + value)) {
-            System.out.println("  Change staged. Select " + SAVE_UPDATE
-                    + " to save or 0 to discard.");
-            return true;
-        }
-
-        return false;
-    }
-
-    private static boolean confirm(Scanner input, String action) {
-        while (true) {
-            System.out.print("  " + action + "? (YES / NO / 0 to go back): ");
-            String answer = input.nextLine().trim();
-            if (answer.equalsIgnoreCase("YES")) {
-                return true;
-            }
-
-            if (answer.equalsIgnoreCase("NO") || answer.equals("0")) {
-                System.out.println("  Cancelled.");
-                return false;
-            }
-
-            System.out.println("  Enter YES to confirm, or NO or 0 to go back.");
-        }
-    }
-
-    private static Set<Donor.Category> readCategories(Scanner input) {
+    // The menu numbers follow the order of the categories declared in Donor.Category.
+    private Set<Donor.Category> readCategories() {
         Donor.Category[] options = Donor.Category.values();
         System.out.println("  --- Donor categories ---");
         System.out.println("  1. Bakery\n  2. Grocery\n  3. Restaurant");
-        System.out.println(DIVIDER);
-        System.out.println("  0. Back");
+        printBackOption();
 
         while (true) {
-            String value = readText(input, "Category numbers (e.g., 1 or 1, 2, 3)");
+            String value = readText("Category numbers (e.g., 1 or 1, 2, 3)");
             if (value == null) {
                 return EnumSet.noneOf(Donor.Category.class);
             }
@@ -924,12 +266,578 @@ public class Main {
         }
     }
 
-    private static void showFormBackHint() {
+    // Recipients (menu 2): RecipientManager registers a CommunityPantry or CharityOrganization.
+    private void createRecipient() {
+        System.out.println("  --- Register recipient ---");
+        System.out.println("  1. Community pantry\n  2. Charity organization");
+        printBackOption();
+        int type = readChoice("Select recipient type", 2);
+        if (type == 0) return;
+
+        showFormBackHint();
+        String name = readText("Organization name (e.g., Riverside Pantry)");
+        if (name == null) return;
+
+        String contact = readText("Contact number (e.g., 09171234567)");
+        if (contact == null) return;
+
+        String contactPerson = readText("Contact person (e.g., Ana Reyes)");
+        if (contactPerson != null) {
+            Recipient recipient = recipients.registerRecipient(type, name, contact, contactPerson);
+            System.out.println("  Registered Recipient ID " + recipient.getId() + ".");
+        }
+    }
+
+    private void updateRecipient(Recipient recipient) {
+        showFormBackHint();
+        String name = recipient.getUserName();
+        String contact = recipient.getContact();
+        String contactPerson = recipient.getContactPerson();
+
+        while (true) {
+            showUpdateMenu("Recipient", recipient.getId(), "1. Organization name: " + name
+                    + "\n2. Contact number: " + contact + "\n3. Contact person: " + contactPerson);
+
+            int field = readUpdateChoice(3);
+            if (field == BACK) return;
+
+            if (field == 1) {
+                name = editText("Organization name", name);
+            } else if (field == 2) {
+                contact = editText("Contact number", contact);
+            } else if (field == 3) {
+                contactPerson = editText("Contact person", contactPerson);
+            } else if (field == SAVE_UPDATE) {
+                try {
+                    recipients.updateRecipient(recipient.getId(), name, contact, contactPerson);
+                    System.out.println("  Updated Recipient ID " + recipient.getId() + ".");
+                    return;
+                } catch (IllegalArgumentException error) {
+                    System.out.println("  " + error.getMessage());
+                }
+            }
+        }
+    }
+
+    // Donations (menu 3): DonationManager links a donor to the FoodItem batch entered here.
+    private void createDonation() {
+        int donorId = selectOrganization(donations.getDonors(), "Donor");
+        if (donorId == 0) return;
+
+        FoodItem food = readFoodBatch();
+        if (food != null) {
+            Donation donation = donations.createDonation(donorId, food);
+            System.out.println("  Created Donation ID " + donation.getId() + ".");
+        }
+    }
+
+    private FoodItem readFoodBatch() {
+        int type = readFoodType();
+        if (type == 0) return null;
+
+        System.out.println("  --- Record donation ---");
+        showFormBackHint();
+        String name = readText("Food name (e.g., Bread)");
+        if (name == null) return null;
+
+        Double quantity = readQuantity(null);
+        if (quantity == null) return null;
+
+        String unit = readText("Unit (e.g., kg or pieces)");
+        if (unit == null) return null;
+
+        String expiry = readExpirationDate();
+        if (expiry == null) return null;
+
+        return makeFoodBatch(type, name, quantity, unit, expiry);
+    }
+
+    private int readFoodType() {
+        System.out.println("  --- Food type ---");
+        System.out.println("  1. Perishable\n  2. Non-perishable");
+        printBackOption();
+        return readChoice("Select food type", 2);
+    }
+
+    private FoodItem makeFoodBatch(int type, String name, double quantity, String unit,
+            String expiry) {
+        if (type == 1) {
+            return new PerishableFood(name, quantity, unit, expiry);
+        }
+
+        return new NonPerishableFood(name, quantity, unit, expiry);
+    }
+
+    // Both editing and switching food type need an independent copy of the batch.
+    private FoodItem copyBatch(int type, FoodItem food) {
+        return makeFoodBatch(type, food.getName(), food.getQuantity(),
+                food.getUnit(), food.getExpirationDate());
+    }
+
+    private void updateDonation(Donation donation) {
+        showFormBackHint();
+        Donor donor = donation.getDonor();
+        FoodItem currentFood = donation.getFoodItem();
+        int type = 2;
+        if (currentFood instanceof PerishableFood) {
+            type = 1;
+        }
+
+        // Edit a separate batch so a cancellation never changes live stock.
+        FoodItem draft = copyBatch(type, currentFood);
+
+        while (true) {
+            showUpdateMenu("Donation", donation.getId(), "1. " + organizationSummary(donor, "Donor")
+                    + "\n2. Food type: " + draft.getFoodType()
+                    + "\n3. Food name: " + draft.getName()
+                    + "\n4. Available quantity: " + draft.getQuantity()
+                    + "\n5. Unit: " + draft.getUnit()
+                    + "\n6. Expiration date: " + draft.getExpirationDate());
+
+            int field = readUpdateChoice(6);
+            if (field == BACK) return;
+
+            if (field == SAVE_UPDATE) {
+                try {
+                    donations.updateDonation(donation.getId(), donor.getId(), draft);
+                    System.out.println("  Updated Donation ID " + donation.getId() + ".");
+                    return;
+                } catch (IllegalArgumentException error) {
+                    System.out.println("  " + error.getMessage());
+                    continue;
+                }
+            }
+
+            if (field == 1) {
+                int donorId = selectOrganization(donations.getDonors(), "Donor");
+                if (donorId != 0 && confirmField("Donor ID", Integer.toString(donorId))) {
+                    donor = donations.findDonor(donorId);
+                }
+            } else {
+                draft = editDonationFood(draft, field);
+            }
+        }
+    }
+
+    private FoodItem editDonationFood(FoodItem draft, int field) {
+        switch (field) {
+            case 2:
+                int type = readFoodType();
+                if (type != 0) {
+                    FoodItem replacement = copyBatch(type, draft);
+                    if (confirmField("Food type", replacement.getFoodType())) {
+                        return replacement;
+                    }
+                }
+                break;
+
+            case 3:
+                draft.setName(editText("Food name", draft.getName()));
+                break;
+
+            case 4:
+                Double quantity = readQuantity(null);
+                if (quantity != null
+                        && confirmField("Available quantity", quantity.toString())) {
+                    draft.setQuantity(quantity);
+                }
+                break;
+
+            case 5:
+                draft.setUnit(editText("Unit", draft.getUnit()));
+                break;
+
+            case 6:
+                String expiry = readExpirationDate();
+                if (expiry != null && confirmField("Expiration date", expiry)) {
+                    draft.setExpirationDate(expiry);
+                }
+                break;
+        }
+
+        return draft;
+    }
+
+    // Requests (menu 4): DonationManager supplies stock choices. RecipientManager stores demand.
+    private void showRequests(List<FoodRequest> requests) {
+        if (requests.isEmpty()) {
+            System.out.println("  No food requests recorded.");
+        }
+
+        for (FoodRequest request : requests) {
+            request.displayInfo();
+        }
+    }
+
+    private void createRequest() {
+        List<DonationManager.AvailableFood> available = donations.getAvailableFood();
+        if (available.isEmpty()) {
+            System.out.println("  No eligible food is available to request.");
+            return;
+        }
+
+        int recipientId = selectOrganization(recipients.getRecipients(), "Recipient");
+        if (recipientId == 0) return;
+
+        DonationManager.AvailableFood food = selectFood(available);
+        if (food == null) return;
+
+        System.out.println("  --- Request quantity ---");
+        showFormBackHint();
+        Double quantity = readQuantity(food.quantity());
+        if (quantity != null) {
+            FoodRequest request = recipients.createRequest(
+                    recipientId, food.name(), quantity, food.unit());
+            System.out.println("  Created Food Request ID " + request.getId() + ".");
+        }
+    }
+
+    private void updateRequest(FoodRequest request) {
+        if (request.hasAllocations()) {
+            System.out.println("  " + FoodRequest.EDIT_LOCK_MESSAGE);
+            return;
+        }
+
+        List<DonationManager.AvailableFood> available = donations.getAvailableFood();
+        showFormBackHint();
+        Recipient recipient = request.getRecipient();
+        String name = request.getFoodName();
+        String unit = request.getUnit();
+        double quantity = request.getQuantity();
+
+        while (true) {
+            showUpdateMenu("Food Request", request.getId(),
+                    "1. " + organizationSummary(recipient, "Recipient")
+                    + "\n2. Food: " + name + " (" + unit + ")"
+                    + "\n3. Quantity: " + quantity + " " + unit);
+
+            switch (readUpdateChoice(3)) {
+                case SAVE_UPDATE:
+                    recipients.updateRequest(request.getId(), recipient.getId(), name, quantity, unit);
+                    System.out.println("  Updated Food Request ID " + request.getId() + ".");
+                    return;
+
+                case 1:
+                    int recipientId = selectOrganization(recipients.getRecipients(), "Recipient");
+                    if (recipientId != 0
+                            && confirmField("Recipient ID", Integer.toString(recipientId))) {
+                        recipient = recipients.findRecipient(recipientId);
+                    }
+                    break;
+
+                case 2:
+                    DonationManager.AvailableFood food = selectRequestReplacement(available, name, unit, quantity);
+                    if (food != null) {
+                        name = food.name();
+                        unit = food.unit();
+                    }
+                    break;
+
+                case 3:
+                    BigDecimal limit = requestQuantityLimit(available, request, name, unit);
+                    Double replacement = readQuantity(limit);
+                    if (replacement != null
+                            && confirmField("Quantity", replacement + " " + unit)) {
+                        quantity = replacement;
+                    }
+                    break;
+
+                case BACK:
+                    return;
+            }
+        }
+    }
+
+    private DonationManager.AvailableFood selectRequestReplacement(
+            List<DonationManager.AvailableFood> available, String name, String unit,
+            double quantity) {
+        DonationManager.AvailableFood food = selectFood(available);
+        if (food == null || FoodItem.stockKey(name, unit).equals(food.stockKey())) {
+            return null;
+        }
+
+        if (BigDecimal.valueOf(quantity).compareTo(food.quantity()) > 0) {
+            System.out.println("  Only " + formatQuantity(food.quantity()) + " " + food.unit()
+                    + " available. Reduce the requested quantity before changing food.");
+            return null;
+        }
+
+        if (confirmField("Food", food.name() + " (" + food.unit() + ")")) {
+            return food;
+        }
+
+        return null;
+    }
+
+    private BigDecimal requestQuantityLimit(List<DonationManager.AvailableFood> available,
+            FoodRequest original, String name, String unit) {
+        // Existing demand may be retained or reduced after its original stock falls.
+        List<String> key = FoodItem.stockKey(name, unit);
+        BigDecimal maximum = BigDecimal.ZERO;
+
+        if (key.equals(original.getStockKey())) {
+            maximum = BigDecimal.valueOf(original.getQuantity());
+        }
+
+        for (DonationManager.AvailableFood food : available) {
+            if (key.equals(food.stockKey())) {
+                return maximum.max(food.quantity());
+            }
+        }
+
+        return maximum;
+    }
+
+    private DonationManager.AvailableFood selectFood(List<DonationManager.AvailableFood> available) {
+        if (available.isEmpty()) {
+            System.out.println("  No eligible food is currently available.");
+            return null;
+        }
+
+        System.out.println("  --- Available food ---");
+        for (int i = 0; i < available.size(); i++) {
+            DonationManager.AvailableFood food = available.get(i);
+            System.out.println("  " + (i + 1) + ". " + food.name() + " | "
+                    + formatQuantity(food.quantity()) + " " + food.unit() + " available");
+        }
+
+        printBackOption();
+        int choice = readChoice("Select a food number", available.size());
+        if (choice == 0) return null;
+
+        return available.get(choice - 1);
+    }
+
+    // Record selection: the menus show summaries before asking for a manager-assigned ID.
+    private int selectOrganization(List<? extends User> records,
+            String label) {
+        System.out.println("  --- " + label + " records ---");
+        List<Integer> ids = new ArrayList<>();
+
+        for (User record : records) {
+            ids.add(record.getId());
+            System.out.println("  " + organizationSummary(record, label));
+        }
+
+        return readRecordId(label, ids);
+    }
+
+    private int selectDonation(List<Donation> records) {
+        System.out.println("  --- Donation records ---");
+        List<Integer> ids = new ArrayList<>();
+
+        for (Donation donation : records) {
+            ids.add(donation.getId());
+            System.out.println("  " + donationSummary(donation));
+        }
+
+        return readRecordId("Donation", ids);
+    }
+
+    private int selectRequest(List<FoodRequest> records) {
+        System.out.println("  --- Food request records ---");
+        List<Integer> ids = new ArrayList<>();
+
+        for (FoodRequest request : records) {
+            ids.add(request.getId());
+            System.out.println("  " + requestSummary(request));
+        }
+
+        return readRecordId("Food Request", ids);
+    }
+
+    private int readRecordId(String label, List<Integer> ids) {
+        if (ids.isEmpty()) {
+            System.out.println("  No " + label.toLowerCase(Locale.ROOT)
+                    + " records to select. Create a record first.");
+            return 0;
+        }
+
+        printBackOption();
+        while (true) {
+            int id = readWholeNumber(label + " ID");
+            if (id == 0 || ids.contains(id)) {
+                return id;
+            }
+
+            System.out.println(label + " ID " + id + " is not listed. Enter an existing " + label
+                    + " ID or 0 to go back.");
+        }
+    }
+
+    private String organizationSummary(User organization, String label) {
+        String summary = label + " ID " + organization.getId() + " | " + organization.getUserName()
+                + " | " + organization.getRole();
+
+        if (organization instanceof Recipient recipient) {
+            return summary + " | Contact person: " + recipient.getContactPerson();
+        }
+
+        return summary;
+    }
+
+    private String donationSummary(Donation donation) {
+        FoodItem food = donation.getFoodItem();
+
+        return "Donation ID " + donation.getId() + " | " + food.getName() + " | "
+                + donation.getAvailableQuantity() + " " + food.getUnit()
+                + " | Expires " + food.getExpirationDate()
+                + " | Donor ID " + donation.getDonor().getId()
+                + " (" + donation.getDonor().getUserName() + ")";
+    }
+
+    private String requestSummary(FoodRequest request) {
+        Recipient recipient = request.getRecipient();
+
+        return "Food Request ID " + request.getId() + " | Recipient ID " + recipient.getId() + " ("
+                + recipient.getUserName() + ") | " + request.getFoodName()
+                + " | " + request.getRemainingQuantity()
+                + " " + request.getUnit() + " remaining | "
+                + FoodItem.formatDate(request.getRequestDate());
+    }
+
+    // Results (menus 5 and 6): MatchingEngine returns new distributions. SortingManager orders copies.
+    private void showMatches(List<Distribution> distributions) {
+        printHeading("Matching results");
+        if (distributions.isEmpty()) {
+            System.out.println("  No new distributions.");
+            System.out.println("  A match needs available, unexpired stock and an");
+            System.out.println("  outstanding request for the same food and unit.");
+            return;
+        }
+
+        System.out.println("  New distributions: " + distributions.size());
+        for (Distribution distribution : distributions) {
+            distribution.displayInfo();
+        }
+    }
+
+    private void showSortedViews() {
+        printHeading("Sorted views");
+        System.out.println("  1. Donations by expiration date, then food name\n"
+                + "  2. Food requests by request date, then ID");
+        printBackOption();
+        int view = readChoice("Select a sorted view", 2);
+
+        if (view == 1) {
+            List<Donation> records = donations.getDonations();
+            if (records.isEmpty()) {
+                System.out.println("  No records to sort.");
+                return;
+            }
+
+            System.out.println("  --- Before sorting (entry order) ---");
+            printDonationSummaries(records);
+            System.out.println();
+
+            System.out.println("  --- After sorting ---");
+            printDonationSummaries(sorting.sortDonationsByExpiry(records));
+        } else if (view == 2) {
+            List<FoodRequest> records = recipients.getRequests();
+            if (records.isEmpty()) {
+                System.out.println("  No records to sort.");
+                return;
+            }
+
+            System.out.println("  --- Before sorting (entry order) ---");
+            printRequestSummaries(records);
+
+            System.out.println("  --- After sorting ---");
+            printRequestSummaries(sorting.sortRequestsByDate(records));
+        }
+    }
+
+    private void printDonationSummaries(List<Donation> donations) {
+        for (Donation donation : donations) {
+            System.out.println("  " + donationSummary(donation));
+        }
+    }
+
+    private void printRequestSummaries(List<FoodRequest> requests) {
+        for (FoodRequest request : requests) {
+            System.out.println("  " + requestSummary(request));
+        }
+    }
+
+    // Shared screen formatting and field editing for the record menus.
+    private void printHeading(String title) {
+        System.out.println("\n=== REFOOD | " + title + " ===");
+        System.out.println(DIVIDER);
+    }
+
+    private void printBackOption() {
+        System.out.println(DIVIDER);
+        System.out.println("  0. Back");
+    }
+
+    private void showUpdateMenu(String label, int id, String fields) {
+        printHeading("Update " + label);
+        System.out.println("  " + label + " ID: " + id);
+        System.out.println("  " + fields.replace("\n", "\n  "));
+        System.out.println(DIVIDER);
+        System.out.println("  " + SAVE_UPDATE
+                + ". Save changes\n  0. Back (discard unsaved changes)");
+    }
+
+    private int readUpdateChoice(int fieldCount) {
+        while (true) {
+            int field = readWholeNumber("Select an update option");
+            if (field == BACK) {
+                System.out.println("  Update cancelled. Draft changes discarded.");
+                return field;
+            }
+
+            if (field == SAVE_UPDATE || (field >= 1 && field <= fieldCount)) {
+                return field;
+            }
+
+            System.out.println("  Choose a field, " + SAVE_UPDATE + " to save, or 0 to go back.");
+        }
+    }
+
+    private String editText(String label, String current) {
+        String replacement = readText("New " + label.toLowerCase(Locale.ROOT));
+        if (replacement != null && confirmField(label, replacement)) {
+            return replacement;
+        }
+
+        return current;
+    }
+
+    private boolean confirmField(String label, String value) {
+        if (confirm("Set " + label + " to " + value)) {
+            System.out.println("  Change staged. Select " + SAVE_UPDATE
+                    + " to save or 0 to discard.");
+            return true;
+        }
+
+        return false;
+    }
+
+    private boolean confirm(String action) {
+        while (true) {
+            System.out.print("  " + action + "? (YES / NO / 0 to go back): ");
+            String answer = input.nextLine().trim();
+            if (answer.equalsIgnoreCase("YES")) {
+                return true;
+            }
+
+            if (answer.equalsIgnoreCase("NO") || answer.equals("0")) {
+                System.out.println("  Cancelled.");
+                return false;
+            }
+
+            System.out.println("  Enter YES to confirm, or NO or 0 to go back.");
+        }
+    }
+
+    // Shared form input: every record menu uses these checks for text, numbers and dates.
+    private void showFormBackHint() {
         System.out.println("  Enter 0 at any form field to go back.");
     }
 
     // Read full lines so names can contain spaces and contacts retain leading zeros.
-    private static String readText(Scanner input, String label) {
+    private String readText(String label) {
         while (true) {
             System.out.print("  " + label + ": ");
             String value = input.nextLine().trim();
@@ -944,9 +852,9 @@ public class Main {
         }
     }
 
-    private static int readChoice(Scanner input, String prompt, int maximum) {
+    private int readChoice(String prompt, int maximum) {
         while (true) {
-            int choice = readWholeNumber(input, prompt);
+            int choice = readWholeNumber(prompt);
             if (choice >= 0 && choice <= maximum) {
                 return choice;
             }
@@ -954,7 +862,7 @@ public class Main {
         }
     }
 
-    private static int readWholeNumber(Scanner input, String prompt) {
+    private int readWholeNumber(String prompt) {
         while (true) {
             System.out.print("  " + prompt + ": ");
             Integer number = parseWholeNumber(input.nextLine().trim());
@@ -966,11 +874,7 @@ public class Main {
         }
     }
 
-    private static Integer parseWholeNumber(String value) {
-        if (value.isEmpty()) {
-            return null;
-        }
-
+    private Integer parseWholeNumber(String value) {
         try {
             return Integer.valueOf(value);
         } catch (NumberFormatException error) {
@@ -978,12 +882,10 @@ public class Main {
         }
     }
 
-    private static Double readQuantity(Scanner input, BigDecimal maximum) {
+    private Double readQuantity(BigDecimal maximum) {
         while (true) {
-            String value = readText(input, "Quantity (e.g., 5 or 2.5)");
-            if (value == null) {
-                return null;
-            }
+            String value = readText("Quantity (e.g., 5 or 2.5)");
+            if (value == null) return null;
 
             try {
                 BigDecimal amount = new BigDecimal(value);
@@ -1007,16 +909,14 @@ public class Main {
         }
     }
 
-    private static String formatQuantity(BigDecimal quantity) {
+    private String formatQuantity(BigDecimal quantity) {
         return quantity.stripTrailingZeros().toPlainString();
     }
 
-    private static String readExpirationDate(Scanner input) {
+    private String readExpirationDate() {
         while (true) {
-            String value = readText(input, "Expiration date (MM/DD/YYYY, e.g., 05/17/2028)");
-            if (value == null) {
-                return null;
-            }
+            String value = readText("Expiration date (MM/DD/YYYY, e.g., 05/17/2028)");
+            if (value == null) return null;
 
             try {
                 LocalDate expiry = FoodItem.parseExpirationDate(value);

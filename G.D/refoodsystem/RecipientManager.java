@@ -11,6 +11,7 @@ public class RecipientManager {
     private int nextRequestId = 1;
     private int nextRecipientId = 1;
 
+    // Recipient directory: the menu choice determines which Recipient subclass is created.
     public Recipient registerRecipient(int type, String name, String contact,
             String contactPerson) {
         Recipient recipient = switch (type) {
@@ -69,6 +70,7 @@ public class RecipientManager {
         recipients.remove(record);
     }
 
+    // Food requests: Main records demand here. MatchingEngine later reduces the outstanding amount.
     public FoodRequest createRequest(int recipientId, String food, double quantity, String unit) {
         FoodRequest request = new FoodRequest(nextRequestId, findRecipient(recipientId), food,
                 quantity, unit, LocalDate.now());
@@ -94,8 +96,7 @@ public class RecipientManager {
     public void updateRequest(int id, int recipientId, String food, double quantity, String unit) {
         FoodRequest original = findRequest(id);
         if (original.hasAllocations()) {
-            throw new IllegalArgumentException(
-                    "This food request has already received food and cannot be edited.");
+            throw new IllegalArgumentException(FoodRequest.EDIT_LOCK_MESSAGE);
         }
 
         // Preserve the ID and creation date when replacing an unallocated request.

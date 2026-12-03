@@ -19,7 +19,8 @@ public class MatchingEngine {
         LocalDate today = LocalDate.now();
         List<FoodRequest> requests = sortingManager.sortRequestsByDate(recipients.getRequests());
 
-        for (Donation donation : sortingManager.sortDonationsByExpiry(donations.getDonations())) {
+        List<Donation> batches = sortingManager.sortDonationsByExpiry(donations.getDonations());
+        for (Donation donation : batches) {
             if (!donation.isAvailable(today)) {
                 continue;
             }
@@ -31,9 +32,7 @@ public class MatchingEngine {
                     break;
                 }
 
-                if (request.getRemainingQuantity() <= 0
-                        || !stockKey.equals(
-                                FoodItem.stockKey(request.getFoodName(), request.getUnit()))) {
+                if (request.getRemainingQuantity() <= 0 || !stockKey.equals(request.getStockKey())) {
                     continue;
                 }
 
@@ -42,6 +41,7 @@ public class MatchingEngine {
                         donation.getAvailableQuantity(), request.getRemainingQuantity());
                 Distribution distribution = new Distribution(
                         nextDistributionId, donation, request, quantity, today);
+                // Donation updates batch stock. FoodRequest tracks how much the recipient still needs.
                 donation.reduceQuantity(quantity);
                 request.reduceRemaining(quantity);
                 distributions.add(distribution);

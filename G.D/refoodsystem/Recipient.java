@@ -4,6 +4,7 @@ public abstract class Recipient extends User {
     private String contactPerson;
 
     public Recipient(int id, String name, String contact, String contactPerson) {
+        // User initializes the organization ID, name, and contact number.
         super(id, name, contact);
         setContactPerson(contactPerson);
     }
@@ -18,6 +19,7 @@ public abstract class Recipient extends User {
 
     public void updateDetails(String name, String contact, String contactPerson) {
         String checked = checkedContactPerson(contactPerson);
+        // User.updateDetails validates and saves the two shared organization fields.
         super.updateDetails(name, contact);
         this.contactPerson = checked;
     }
@@ -37,6 +39,7 @@ public abstract class Recipient extends User {
 
     @Override
     public void displayInfo() {
+        // User.displayInfo prints shared fields and calls the concrete recipient's getRole().
         super.displayInfo();
         System.out.println("  Contact Person: " + contactPerson);
     }

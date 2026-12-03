@@ -16,6 +16,7 @@ public class SortingManager {
         return List.copyOf(sorted);
     }
 
+    // Comparison rules: List.sort calls these methods to order records and break ties.
     private static int compareDonations(Donation first, Donation second) {
         FoodItem firstFood = first.getFoodItem();
         FoodItem secondFood = second.getFoodItem();

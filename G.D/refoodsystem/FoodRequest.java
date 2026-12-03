@@ -1,8 +1,13 @@
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 /** Records original demand and tracks how much food has yet to be distributed. */
 public class FoodRequest {
+    // Main and RecipientManager explain the same rule when an allocated request is edited.
+    static final String EDIT_LOCK_MESSAGE =
+            "This food request has already received food and cannot be edited.";
+
 
     private final int id;
     private final Recipient recipient;
@@ -71,6 +76,11 @@ public class FoodRequest {
 
     public LocalDate getRequestDate() {
         return requestDate;
+    }
+
+    // MatchingEngine compares this key with the key from the donated FoodItem.
+    List<String> getStockKey() {
+        return FoodItem.stockKey(foodName, unit);
     }
 
     public double getRemainingQuantity() {

@@ -41,6 +41,7 @@ public abstract class User {
         this.contact = required(contact);
     }
 
+    // Donor and the two concrete recipient classes supply the role used by displayInfo().
     public abstract String getRole();
 
     protected abstract String getIdLabel();

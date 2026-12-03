@@ -95,6 +95,7 @@ public abstract class FoodItem {
         return date.format(DATE_FORMAT);
     }
 
+    // PerishableFood and NonPerishableFood supply the label used when displaying a batch.
     public abstract String getFoodType();
 
     List<String> getStockKey() {
