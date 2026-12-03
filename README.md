@@ -21,6 +21,12 @@ The 17 Java source files are under [G.D/refoodsystem](G.D/refoodsystem/). `Main.
 | **7 Summary report** | Read record counts, available stock, outstanding requests, and allocations in separate sections. Quantity totals are grouped by unit. Distribution history follows the totals. |
 | **0 Exit** | End the session. Inside a record submenu, `0` returns to the main menu. |
 
+Contact numbers must contain 11 digits, with no required starting digits.
+You may enter the digits together or use single spaces or dashes between the 4-3-4 groups,
+such as `12345678901`, `1234-567-8901`, or `1234 567 8901`. International `+` numbers and
+other punctuation are not accepted. Duplicate checks ignore spaces and dashes, while the
+entered format is kept for display.
+
 Donation units must use `kg`, `g`, `L`, `mL`, `pieces`, `packs`, `boxes`, `cans`, `bottles`,
 or `bags`. Common abbreviations and singular forms such as `kgs`, `kilograms`, `pc`, and `piece`
 are accepted and stored using the listed form. Units are not converted (`g` and `kg` are still

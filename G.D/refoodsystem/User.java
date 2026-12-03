@@ -2,8 +2,8 @@
 public abstract class User {
 
     static final String CONTACT_FORMAT_MESSAGE =
-            "Contact number may only contain digits, spaces, dashes, dots, parentheses,"
-                    + " and a leading +.";
+            "Enter an 11-digit contact number. You may use "
+                    + "single spaces or dashes between the 4-3-4 digit groups.";
 
     private final int id;
     private String userName;
@@ -46,7 +46,8 @@ public abstract class User {
     // Identity checks are scoped to records of the same type in each manager.
     boolean matchesOrganization(String name, String contactNumber) {
         return name != null && contactNumber != null
-                && userName.equalsIgnoreCase(name.trim()) && contact.equals(contactNumber.trim());
+                && userName.equalsIgnoreCase(name.trim())
+                && normalizeContact(contact).equals(normalizeContact(contactNumber));
     }
 
     public void displayInfo() {
@@ -58,14 +59,20 @@ public abstract class User {
         System.out.println();
     }
 
-    // Digits plus the usual separators; the length is deliberately not restricted.
+    // Accept 11 digits, either together or grouped with spaces or dashes.
     static boolean isValidContact(String value) {
         if (value == null) {
             return false;
         }
 
         String contact = value.trim();
-        return contact.matches("\\+?[0-9 ()\\-.]+") && contact.matches(".*[0-9].*");
+        return contact.matches("[0-9]{11}|[0-9]{4}-[0-9]{3}-[0-9]{4}"
+                + "|[0-9]{4} [0-9]{3} [0-9]{4}");
+    }
+
+    // Keep the entered display format, but ignore spaces and dashes for duplicate checks.
+    private static String normalizeContact(String value) {
+        return value.replace(" ", "").replace("-", "");
     }
 
     private static String checkedContact(String value) {

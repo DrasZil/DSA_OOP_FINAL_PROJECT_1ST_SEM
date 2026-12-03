@@ -10,7 +10,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
-/** Runs the REFOOD menus and translates console input into manager operations. */
+
 public class Main {
 
     private static final String DIVIDER = "  ------------------------------";
@@ -189,7 +189,7 @@ public class Main {
         String name = readText("Organization name (e.g., Market Hub)");
         if (name == null) return;
 
-        String contact = readContact("Contact number (e.g., 09171234567)");
+        String contact = readContact("Contact Number (e.g., 09171234567 or 0917-123-5649)");
         if (contact != null) {
             Donor donor = donations.registerDonor(name, contact, categories);
             System.out.println("  Registered Donor ID " + donor.getId() + ".");
@@ -281,7 +281,7 @@ public class Main {
         String name = readText("Organization name (e.g., Riverside Pantry)");
         if (name == null) return;
 
-        String contact = readContact("Contact number (e.g., 09171234567)");
+        String contact = readContact("Contact Number (e.g., 09171234567 or 0917-123-5649)");
         if (contact == null) return;
 
         String contactPerson = readText("Contact person (e.g., Ana Reyes)");
