@@ -8,10 +8,7 @@ import java.util.Locale;
 
 /** Validates shared product details for stocking and sorting. */
 public abstract class FoodItem {
-
-    private static final DateTimeFormatter DATE_FORMAT =
-            DateTimeFormatter.ofPattern("MM/dd/uuuu").withResolverStyle(ResolverStyle.STRICT);
-
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("MM/dd/uuuu").withResolverStyle(ResolverStyle.STRICT);
     private String name;
     private double quantity;
     private String unit;

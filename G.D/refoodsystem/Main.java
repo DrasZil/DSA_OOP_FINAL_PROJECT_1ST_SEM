@@ -10,9 +10,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
-
 public class Main {
-
     private static final String DIVIDER = "  ------------------------------";
     private static final int BACK = 0;
     private static final int SAVE_UPDATE = 9;

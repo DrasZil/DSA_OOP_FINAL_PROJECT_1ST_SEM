@@ -4,7 +4,6 @@ import java.util.List;
 
 /** Matches available donations to outstanding food requests and records allocations. */
 public class MatchingEngine {
-
     private final List<Distribution> distributions = new ArrayList<>();
     private final SortingManager sortingManager = new SortingManager();
     private int nextDistributionId = 1;

@@ -5,12 +5,8 @@ import java.util.List;
 /** Records original demand and tracks how much food has yet to be distributed. */
 public class FoodRequest {
     // Main and RecipientManager explain the same rule when an allocated request is edited.
-    static final String EDIT_LOCK_MESSAGE =
-            "This food request has already received food and cannot be edited.";
-    static final String DELETE_LOCK_MESSAGE =
-            "This food request has already received food and cannot be deleted.";
-
-
+    static final String EDIT_LOCK_MESSAGE = "This food request has already received food and cannot be edited.";
+    static final String DELETE_LOCK_MESSAGE = "This food request has already received food and cannot be deleted.";
     private final int id;
     private final Recipient recipient;
     private final String foodName;

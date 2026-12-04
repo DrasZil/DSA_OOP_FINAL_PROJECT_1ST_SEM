@@ -10,9 +10,7 @@ import java.util.Set;
 
 /** Registers donors and manages the donation batches they provide. */
 public class DonationManager {
-
     private final List<Donor> donors = new ArrayList<>();
-
     private final List<Donation> donations = new LinkedList<>();
 
     // Main uses these methods to manage registered organizations.

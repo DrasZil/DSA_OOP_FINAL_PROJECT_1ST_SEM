@@ -1,6 +1,5 @@
 /** A registered organization with a named point of contact. */
 public abstract class Recipient extends User {
-
     private String contactPerson;
 
     public Recipient(int id, String name, String contact, String contactPerson) {

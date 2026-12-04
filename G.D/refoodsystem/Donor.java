@@ -4,9 +4,25 @@ import java.util.StringJoiner;
 
 /** One registered donor can operate in several categories. */
 public class Donor extends User {
-
     private EnumSet<Category> categories;
 
+    public enum Category {
+            BAKERY("Bakery"),
+            GROCERY("Grocery"),
+            RESTAURANT("Restaurant");
+
+            private final String label;
+
+            Category(String label) {
+                this.label = label;
+            }
+
+            @Override
+            public String toString() {
+                return label;
+            }
+        }
+        
     public Donor(int id, String name, String contact, Set<Category> categories) {
         // User initializes the organization ID, name, and contact number.
         super(id, name, contact);
@@ -63,20 +79,5 @@ public class Donor extends User {
         return describeCategories(categories);
     }
 
-    public enum Category {
-        BAKERY("Bakery"),
-        GROCERY("Grocery"),
-        RESTAURANT("Restaurant");
-
-        private final String label;
-
-        Category(String label) {
-            this.label = label;
-        }
-
-        @Override
-        public String toString() {
-            return label;
-        }
-    }
+    
 }

@@ -5,7 +5,6 @@ import java.util.List;
 
 /** Owns recipient registrations and the requests they submit. */
 public class RecipientManager {
-
     private final List<Recipient> recipients = new ArrayList<>();
     private final List<FoodRequest> requests = new ArrayList<>();
 

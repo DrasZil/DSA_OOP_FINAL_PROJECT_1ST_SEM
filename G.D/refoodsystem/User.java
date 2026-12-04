@@ -1,10 +1,6 @@
 /** Common registration fields for both donors and recipients. */
 public abstract class User {
-
-    static final String CONTACT_FORMAT_MESSAGE =
-            "Enter an 11-digit contact number. You may use "
-                    + "single spaces or dashes between the 4-3-4 digit groups.";
-
+    static final String CONTACT_FORMAT_MESSAGE = "Enter an 11-digit contact number. You may use " + "single spaces or dashes between the 4-3-4 digit groups.";
     private final int id;
     private String userName;
     private String contact;

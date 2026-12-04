@@ -3,11 +3,8 @@ import java.time.LocalDate;
 
 /** A donor offers one food batch. Its quantity is the available stock. */
 public class Donation {
-
     // Main and DonationManager explain the same rule when an allocated donation is changed.
-    static final String LOCK_MESSAGE =
-            "This donation has already been distributed and cannot be edited or deleted.";
-
+    static final String LOCK_MESSAGE = "This donation has already been distributed and cannot be edited or deleted.";
     private final int id;
     private Donor donor;
     private FoodItem foodItem;
